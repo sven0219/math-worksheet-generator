@@ -45,10 +45,7 @@
 
 本站地址：[**https://math.svenshen.me/**](https://math.svenshen.me/)。前端由 GitHub Pages 托管并启用强制 HTTPS；子域名经 Cloudflare **橙云** 回源。
 
-本站额外能力（均在 Cloudflare **免费档** 内按需使用，非 Fork 必需）：
-
-- 首页 **「上线至今已打印 N 份试卷」**：Worker + D1 计数，见 [`docs/development.md`](docs/development.md) 中「全站已打印份数」。
-- 可选 Zaraz 打印事件监视，见同文档「Cloudflare Zaraz」一节。
+本站可选能力：首页 **「上线至今已打印 N 份试卷」**（Cloudflare Worker + D1，免费档内按需使用），部署见 [`docs/development.md`](docs/development.md) 中「全站已打印份数」一节。Fork 后不配置则不出横幅，不影响出题与打印。
 
 ## Fork 后如何部署
 
@@ -66,6 +63,6 @@
 2. 再到 DNS 服务商添加 `CNAME`：记录名为你的子域名前缀，目标为 `<你的用户名>.github.io`，**不要加仓库名或 `https://`**。使用 Cloudflare 时推荐 **DNS only（灰色云朵）** 即可正常访问 Pages；TTL 可设为 Auto。
 3. 等待 DNS 解析和 GitHub Pages 自动签发的 HTTPS 证书生效，然后在 Pages 设置中开启 **Enforce HTTPS**。从自定义域名打开网页时，试卷二维码会自动使用该域名。
 
-**可选（Cloudflare 橙云）**：若希望全站打印计数、Zaraz 等，需对子域名开启代理并部署 Worker / 配置 Zaraz，步骤见 [`docs/development.md`](docs/development.md)。灰云仅静态站时不会显示全站打印横幅，不影响出题与打印。
+**可选（Cloudflare 橙云）**：若需要全站打印计数，对子域名开启代理并部署 Worker，步骤见 [`docs/development.md`](docs/development.md)。
 
 如果工作流没有出现，先确认 Fork 的 Actions 已启用；如果工作流成功但网站打不开，检查 Pages 来源、DNS 记录和证书状态。此 GitHub Actions 工作流不需要在仓库中放置 `CNAME` 文件。

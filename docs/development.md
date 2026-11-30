@@ -8,37 +8,6 @@
 
 首次使用时安装 [Gitleaks](https://github.com/gitleaks/gitleaks)（例如 macOS 上运行 `brew install gitleaks`），确认 `gitleaks version` 可运行。
 
-## Cloudflare Zaraz：统计「打印试卷」点击（方案 A）
-
-前提：`math.svenshen.me` 的 DNS 记录为 **已代理（橙云）**。点击「打印试卷」时，前端会调用 `zaraz.track('print_worksheet', { questions, copies })`（见 `src/analytics.ts`），**不含题目或个人信息**。
-
-### 控制台配置（一次性）
-
-触发器不在「设置」页；在 **标记设置 → 工具配置 → 触发器**（英文界面为 *Tag setup → Tools configuration → Triggers*）。
-
-1. [Cloudflare 控制台](https://dash.cloudflare.com) → 网站 **svenshen.me** → 左侧 **网站标记管理 / Zaraz**。
-2. 顶栏点 **「标记设置」**（不是「设置」）。
-3. 进入 **工具配置 / Tools configuration**，再点 **「触发器 / Triggers」** 子标签。
-4. **创建触发器**：
-   - 名称随意，如 `打印试卷`
-   - 规则类型：**Match rule**（匹配规则）
-   - 变量名：**Event Name**（事件名称）
-   - 匹配：**Equals / 等于**
-   - 匹配字符串：**`print_worksheet`**（须与代码一致）
-   - 保存
-5. 同一「工具配置」里点 **「操作 / Actions」** → 为某个工具（如 GA4）新建操作，**触发条件**选上一步的触发器；若无 GA4，可先只建触发器，再到顶栏 **「监视」** 观察（需前端已部署）。
-6. 右上角 **Publish / 发布**。
-7. 打开 `https://math.svenshen.me` 点「打印试卷」，在 **监视** 或 GA4 实时里确认。
-
-### 访问量（与打印分开）
-
-**Analytics & Logs → Web Analytics**：添加站点 `math.svenshen.me`，将 Beacon 片段加入 `index.html`（可选，与 Zaraz 并存）。Web Analytics 统计页面浏览，不替代 `print_worksheet` 事件。
-
-### 局限
-
-- 仅统计**点击「打印试卷」**；用户用浏览器菜单打印不计入。
-- 不等于真实出纸。
-
 ## 全站「已打印 xx 份」计数（Cloudflare Worker + D1）
 
 页面上展示的数字来自 `GET /api/print-stats`；点击打印时前端 `POST` 当前份数（1～10）。需在同一 Cloudflare 账号为 **`math.svenshen.me`** 部署 Worker（GitHub Pages 只托管静态页，不能单独存全站计数）。
@@ -58,15 +27,6 @@
 ### 注意
 
 - `POST` 为公开接口，理论上可被刷数；访问量不大时可接受。若有滥用再为 Worker 加 Turnstile 或 Rate Limit。
-- Zaraz 的 `print_worksheet` 与 D1 计数**互不替代**：前者便于 Cloudflare 监视，后者用于给用户看全站累计。
-
-### 监视里没有数据时
-
-1. 控制台在 `https://math.svenshen.me` 执行 `zaraz`，应是对象而非 `zaraz is not defined`。
-2. **GitHub Pages + 橙云** 时，Zaraz 常常**不会**自动改写 HTML，须在 `index.html` 的 `</head>` 前加入  
-   `<script src="/cdn-cgi/zaraz/i.js" referrerpolicy="origin"></script>`（仓库已包含；仅橙云有效，灰云/DNS only 下该请求无效，可忽略）。
-3. Zaraz **设置** 中确认 **自动注入脚本** 可开可关（手动脚本与自动注入二选一即可）；至少一个已启用工具且已 **Publish**。
-4. **监视 → Events** 查看 `print_worksheet`（触发器页的 24h 图更新较慢）。
 
 每次提交前，在仓库根目录依次执行：
 
