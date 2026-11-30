@@ -8,6 +8,37 @@
 
 首次使用时安装 [Gitleaks](https://github.com/gitleaks/gitleaks)（例如 macOS 上运行 `brew install gitleaks`），确认 `gitleaks version` 可运行。
 
+## Cloudflare Zaraz：统计「打印试卷」点击（方案 A）
+
+前提：`math.svenshen.me` 的 DNS 记录为 **已代理（橙云）**。点击「打印试卷」时，前端会调用 `zaraz.track('print_worksheet', { questions, copies })`（见 `src/analytics.ts`），**不含题目或个人信息**。
+
+### 控制台配置（一次性）
+
+触发器不在「设置」页；在 **标记设置 → 工具配置 → 触发器**（英文界面为 *Tag setup → Tools configuration → Triggers*）。
+
+1. [Cloudflare 控制台](https://dash.cloudflare.com) → 网站 **svenshen.me** → 左侧 **网站标记管理 / Zaraz**。
+2. 顶栏点 **「标记设置」**（不是「设置」）。
+3. 进入 **工具配置 / Tools configuration**，再点 **「触发器 / Triggers」** 子标签。
+4. **创建触发器**：
+   - 名称随意，如 `打印试卷`
+   - 规则类型：**Match rule**（匹配规则）
+   - 变量名：**Event Name**（事件名称）
+   - 匹配：**Equals / 等于**
+   - 匹配字符串：**`print_worksheet`**（须与代码一致）
+   - 保存
+5. 同一「工具配置」里点 **「操作 / Actions」** → 为某个工具（如 GA4）新建操作，**触发条件**选上一步的触发器；若无 GA4，可先只建触发器，再到顶栏 **「监视」** 观察（需前端已部署）。
+6. 右上角 **Publish / 发布**。
+7. 打开 `https://math.svenshen.me` 点「打印试卷」，在 **监视** 或 GA4 实时里确认。
+
+### 访问量（与打印分开）
+
+**Analytics & Logs → Web Analytics**：添加站点 `math.svenshen.me`，将 Beacon 片段加入 `index.html`（可选，与 Zaraz 并存）。Web Analytics 统计页面浏览，不替代 `print_worksheet` 事件。
+
+### 局限
+
+- 仅统计**点击「打印试卷」**；用户用浏览器菜单打印不计入。
+- 不等于真实出纸。
+
 每次提交前，在仓库根目录依次执行：
 
 1. `git add <本次要提交的文件>`：将新增文件、修改与删除都暂存；检查 `git status --short`，避免遗漏文件。

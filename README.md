@@ -43,7 +43,7 @@
 
 ![手机端答案列表及我要出题按钮](docs/screenshots/answers.png)
 
-本站地址：[**https://math.svenshen.me/**](https://math.svenshen.me/)。GitHub Pages 已部署并启用强制 HTTPS，Cloudflare 以 DNS only 模式将子域名指向 GitHub Pages。
+本站地址：[**https://math.svenshen.me/**](https://math.svenshen.me/)。GitHub Pages 已部署并启用强制 HTTPS；子域名经 Cloudflare 代理（橙云）时可启用 Zaraz 统计打印点击，配置见 `docs/development.md`。
 
 ## Fork 后如何部署
 

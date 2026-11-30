@@ -16,6 +16,7 @@ import {
 import { makeWorksheets, hasDuplicateCopies, type SheetCopy } from './worksheet-batch'
 import { loadQrImages, resolveSiteBase, sheetUrl } from './qr-images'
 import { answerPageCount, answerPagesForWorksheets, printPage, worksheetSheetCount, type PrintContext } from './print-templates'
+import { trackPrintWorksheet } from './analytics'
 import { renderSettingsControls } from './settings-templates'
 import { renderSharedAnswersHtml } from './shared-answers-view'
 
@@ -261,7 +262,10 @@ app.addEventListener('click', (event) => {
   }
   const button = (event.target as Element).closest<HTMLButtonElement>('[data-action]')
   if (!button) return
-  if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) window.print()
+  if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) {
+    trackPrintWorksheet({ questions: settings.count, copies })
+    window.print()
+  }
   if (button.dataset.action === 'generate') {
     try {
       worksheets = makeWorksheets(settings, copies)
