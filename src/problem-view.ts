@@ -12,7 +12,7 @@ export function questionText(problem: Problem): string {
 export function questionMarkup(problem: Problem): string {
   const text = questionText(problem)
   return escapeHtml(text).replaceAll('□', '<span class="question-blank" aria-label="填空"></span>')
-    .replaceAll('○', '<span class="symbol-blank" aria-label="填写符号">○</span>')
+    .replaceAll('○', '<span class="question-blank" aria-label="填写符号"></span>')
 }
 
 export function verticalMarkup(problem: Problem): string {

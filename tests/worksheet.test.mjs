@@ -67,11 +67,11 @@ function validate(problem, configuration) {
       assert.equal(matches, 1, `non-unique missing operand: ${question}`)
     }
   } else if (type === 'comparison') {
-    const [left, right] = question.split(' ○ ')
+    const [left, right] = question.split(' □ ')
     const value = evaluateTokens(left.split(' '), limit)
     assert.equal(answer, value > Number(right) ? '＞' : value < Number(right) ? '＜' : '＝')
   } else if (type === 'operator') {
-    const match = /^(\d+) ○ (\d+) = (\d+)$/.exec(question)
+    const match = /^(\d+) □ (\d+) = (\d+)$/.exec(question)
     const [, left, right, result] = match.map(Number)
     const matches = ['+', '−', '×', '÷'].filter((operation) => apply(operation, left, right) === result)
     assert.deepEqual(matches, [answer], `ambiguous operator: ${question}`)
@@ -231,7 +231,7 @@ test('printed blanks and answer pages never expose malformed equality or HTML', 
     assert(!question.includes('= ='))
     if (problem.type === 'comparison') assert(!question.includes('='))
     if (problem.type !== 'calculation' && problem.type !== 'vertical' && problem.type !== 'comparison' && problem.type !== 'operator') assert(question.includes('□'))
-    if (problem.type === 'operator') assert(question.includes('○'))
+    if (problem.type === 'operator') assert(question.includes('□'))
     assert(view.answerMarkup(problem).includes('shared-result'))
   }
   assert.equal(view.escapeHtml('<script>&'), '&lt;script&gt;&amp;')

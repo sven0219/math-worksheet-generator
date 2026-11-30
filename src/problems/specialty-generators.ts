@@ -58,7 +58,7 @@ export function comparison(settings: AppSettings, random: () => number): Problem
   const right = random() < 0.25 ? leftValue : randomInt(0, settings.limit, random)
   const answer = leftValue > right ? '＞' : leftValue < right ? '＜' : '＝'
   const leftText = base?.text ?? String(leftValue)
-  const question = `${leftText} ○ ${right}`
+  const question = `${leftText} □ ${right}`
   return { type: 'comparison', text: question, question, answer, solution: `${leftText} ${answer} ${right}` }
 }
 
@@ -71,7 +71,7 @@ export function operatorProblem(settings: AppSettings, random: () => number): Pr
     if (result === null || result < 0 || result > settings.limit || !Number.isInteger(result)) continue
     const matches = specialtyOperations.filter((candidate) => apply(candidate, left, right) === result)
     if (matches.length !== 1 || matches[0] !== operator) continue
-    const question = `${left} ○ ${right} = ${result}`
+    const question = `${left} □ ${right} = ${result}`
     return {
       type: 'operator', text: question, question, answer: operator,
       solution: `${left} ${operator} ${right} = ${result}`,
