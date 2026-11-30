@@ -39,6 +39,14 @@
 - 仅统计**点击「打印试卷」**；用户用浏览器菜单打印不计入。
 - 不等于真实出纸。
 
+### 监视里没有数据时
+
+1. 控制台在 `https://math.svenshen.me` 执行 `zaraz`，应是对象而非 `zaraz is not defined`。
+2. **GitHub Pages + 橙云** 时，Zaraz 常常**不会**自动改写 HTML，须在 `index.html` 的 `</head>` 前加入  
+   `<script src="/cdn-cgi/zaraz/i.js" referrerpolicy="origin"></script>`（仓库已包含；仅橙云有效，灰云/DNS only 下该请求无效，可忽略）。
+3. Zaraz **设置** 中确认 **自动注入脚本** 可开可关（手动脚本与自动注入二选一即可）；至少一个已启用工具且已 **Publish**。
+4. **监视 → Events** 查看 `print_worksheet`（触发器页的 24h 图更新较慢）。
+
 每次提交前，在仓库根目录依次执行：
 
 1. `git add <本次要提交的文件>`：将新增文件、修改与删除都暂存；检查 `git status --short`，避免遗漏文件。
