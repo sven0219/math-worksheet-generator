@@ -6,7 +6,6 @@ import {
   type AdditionRegrouping,
   type OperandCount,
   type ProblemType,
-  type Settings,
   type SubtractionRegrouping,
 } from './generator'
 import {
