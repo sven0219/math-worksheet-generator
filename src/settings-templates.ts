@@ -81,10 +81,10 @@ function renderAdvancedSettings(state: SettingsViewState): string {
       `<label class="choice"><input type="checkbox" name="multiplicationTable" value="${table}" ${settings.multiplicationTables.includes(table) ? 'checked' : ''}><span>${table} 的口诀</span></label>`).join('')}</div></fieldset><p class="preset-hint">口诀固定为 2～9，乘积不超过 81，不使用基础计算的数字上限。</p></div>` : ''}
   </div>`
   const print = `<div class="settings-panel ${activeSettingsTab === 'print' ? 'active' : ''}" data-panel="print">
-    <div class="control-card"><div class="card-title"><span class="title-icon peach">D1</span><div><h3>今天练多少？</h3><p>每页始终排 50 题</p></div></div><fieldset><legend>每份题目数量</legend><div class="choice-row">${[50, 100].map((n) => choice('count', n, `${n} 题`, settings.count === n)).join('')}</div></fieldset><label class="custom-range">打印份数（每份题目不同）<input type="number" name="copies" min="1" max="10" step="1" value="${copies}" inputmode="numeric" ${settings.count === 100 ? 'disabled' : ''}></label>${settings.count === 100 ? '<p class="copies-hint">要打印多份不同试卷，请先选 50 题。</p>' : '<p class="copies-hint">每份 50 题，最多 10 份。</p>'}</div>
+    <div class="control-card"><div class="card-title"><span class="title-icon peach">D1</span><div><h3>打印几份？</h3><p>每份 50 题，互不相同</p></div></div><label class="custom-range">打印份数<input type="number" name="copies" min="1" max="10" step="1" value="${copies}" inputmode="numeric"></label><p class="copies-hint">每份 1 张 A4，最多 10 份。</p></div>
     <div class="control-card"><div class="card-title"><span class="title-icon yellow">D2</span><div><h3>挑一张喜欢的纸</h3><p>共八种整页底纹</p></div></div><fieldset><legend>卷面样式</legend><div class="style-grid">${paperStyles.map((style) =>
       `<label class="style-choice"><input type="radio" name="style" value="${style}" ${paperStyle === style ? 'checked' : ''}><span><b aria-hidden="true">${styleIcons[style]}</b>${styleLabels[style]}</span></label>`).join('')}</div></fieldset></div>
-    <label class="answer-toggle"><input type="checkbox" name="answers" ${includeAnswers ? 'checked' : ''}><span><b>附上答案页</b><small>50 题多份时两份答案合印一张 A4；100 题每份一张。也可扫码核对</small></span></label>
+    <label class="answer-toggle"><input type="checkbox" name="answers" ${includeAnswers ? 'checked' : ''}><span><b>附上答案页</b><small>多份打印时两份答案合印一张 A4，省纸。也可扫码核对</small></span></label>
   </div>`
   const panels = `${basics}${print}`.replace(/data-panel="(basics|print)"/g, (_, id: SettingsTab) =>
     `data-panel="${id}" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" ${activeSettingsTab === id ? '' : 'hidden'}`)
