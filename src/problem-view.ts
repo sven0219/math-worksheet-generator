@@ -35,8 +35,10 @@ export function answerMarkup(problem: Problem): string {
 export function worksheetColumnCount(problems: Problem[], operands: number, limit: number): number {
   // Fifty vertical exercises need taller rows: five columns × ten rows.
   if (problems.every((problem) => problem.vertical)) return 5
-  return operands === 2 && limit <= 100 && problems.every((problem) =>
-    !problem.question && problem.text.length < 16) ? 3 : 2
+  const maxTextLen = operands === 2 ? 16 : operands === 3 ? 20 : 0
+  const compactPage = operands <= 3 && limit <= 100 && maxTextLen > 0 && problems.every((problem) =>
+    !problem.question && !problem.vertical && problem.text.length < maxTextLen)
+  return compactPage ? 3 : 2
 }
 
 export function worksheetTitle(): string {
