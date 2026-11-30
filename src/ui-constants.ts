@@ -9,12 +9,12 @@ export type PaperStyle =
   | 'plain' | 'squares' | 'large-squares' | 'lines' | 'double-lines' | 'dots' | 'tianzi' | 'mi'
 export const styleLabels: Record<PaperStyle, string> = {
   plain: '清爽白纸', squares: '数学方格', 'large-squares': '大方格',
-  lines: '整齐横线', 'double-lines': '双线本',
-  dots: '点点阵列', tianzi: '田字格纸', mi: '米字格',
+  lines: '整齐横线', 'double-lines': '疏横线',
+  dots: '点点阵列', tianzi: '竖线本', mi: '中格方格',
 }
 export const styleIcons: Record<PaperStyle, string> = {
   plain: '◻', squares: '▦', 'large-squares': '▣', lines: '☷',
-  'double-lines': '═', dots: '⠿', tianzi: '田', mi: '米',
+  'double-lines': '≡', dots: '⠿', tianzi: '║', mi: '▤',
 }
 export const operationNames: Record<Operation, string> = {
   '+': '加法', '−': '减法', '×': '乘法', '÷': '除法',

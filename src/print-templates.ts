@@ -38,23 +38,6 @@ function gridLines(step: number, width = 210, height = 297): string {
   return vertical + horizontal
 }
 
-function miPattern(step = 16, width = 210, height = 297): string {
-  const cols = Math.floor(width / step)
-  const rows = Math.floor(height / step)
-  let diagonals = ''
-  for (let column = 0; column < cols; column++) {
-    for (let row = 0; row < rows; row++) {
-      const left = column * step
-      const top = row * step
-      const right = left + step
-      const bottom = top + step
-      diagonals += `<line class="pattern-dash" x1="${left}" y1="${top}" x2="${right}" y2="${bottom}"/>`
-      diagonals += `<line class="pattern-dash" x1="${right}" y1="${top}" x2="${left}" y2="${bottom}"/>`
-    }
-  }
-  return gridLines(step, width, height) + diagonals
-}
-
 export function pagePattern(style: PaperStyle): string {
   if (style === 'plain') return ''
   const xs = Array.from({ length: 24 }, (_, i) => 12 + i * 8)
@@ -68,24 +51,18 @@ export function pagePattern(style: PaperStyle): string {
   } else if (style === 'lines') {
     contents = ys.map((y) => `<line x1="0" y1="${y}" x2="210" y2="${y}"/>`).join('')
   } else if (style === 'double-lines') {
-    contents = Array.from({ length: 18 }, (_, index) => {
-      const y = 10 + index * 16
-      return `<line x1="0" y1="${y}" x2="210" y2="${y}"/><line class="pattern-rule" x1="0" y1="${y + 4.5}" x2="210" y2="${y + 4.5}"/>`
+    contents = Array.from({ length: 20 }, (_, index) => {
+      const y = 12 + index * 14
+      return `<line x1="0" y1="${y}" x2="210" y2="${y}"/>`
     }).join('')
   } else if (style === 'dots') {
     contents = xs.map((x) => ys.map((y) => `<circle cx="${x}" cy="${y}" r=".38"/>`).join('')).join('')
   } else if (style === 'tianzi') {
-    const tianzi = Array.from({ length: 13 }, (_, i) => 10 + i * 16).map((x) =>
-      `<line x1="${x}" y1="0" x2="${x}" y2="297"/>`).join('') +
-      Array.from({ length: 19 }, (_, i) => 9 + i * 16).map((y) =>
-        `<line x1="0" y1="${y}" x2="210" y2="${y}"/>`).join('')
-    const cross = Array.from({ length: 12 }, (_, i) => 18 + i * 16).map((x) =>
-      `<line class="pattern-dash" x1="${x}" y1="0" x2="${x}" y2="297"/>`).join('') +
-      Array.from({ length: 18 }, (_, i) => 17 + i * 16).map((y) =>
-        `<line class="pattern-dash" x1="0" y1="${y}" x2="210" y2="${y}"/>`).join('')
-    contents = tianzi + cross
+    contents = Array.from({ length: 15 }, (_, i) => 8 + i * 14).map((x) =>
+      `<line x1="${x}" y1="0" x2="${x}" y2="297"/>`,
+    ).join('')
   } else {
-    contents = miPattern()
+    contents = gridLines(12)
   }
   return `<svg class="page-pattern pattern-${style}" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true" focusable="false">${contents}</svg>`
 }
