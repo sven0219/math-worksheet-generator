@@ -15,7 +15,7 @@ export interface PrintContext {
 }
 
 function paperFootMeta(ctx: PrintContext): string {
-  return `<span class="paper-foot-meta"><span class="paper-foot-host">${escapeHtml(ctx.siteHost)}</span><span class="paper-foot-sep" aria-hidden="true">·</span><time class="paper-foot-date" datetime="${escapeHtml(ctx.generatedOn)}">出题 ${escapeHtml(ctx.generatedOn)}</time></span>`
+  return `<span class="paper-foot-meta"><span class="paper-foot-host">${escapeHtml(ctx.siteHost)}</span><span class="paper-foot-sep" aria-hidden="true">·</span><time class="paper-foot-date" datetime="${escapeHtml(ctx.generatedOn)}">${escapeHtml(ctx.generatedOn)}</time></span>`
 }
 
 function gridLines(step: number, width = 210, height = 297): string {
