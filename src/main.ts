@@ -124,7 +124,7 @@ function render(): void {
         ${duplicateCopies ? '<p class="status error" role="alert">当前设置可用的不同题目太少，无法保证每份试卷不同。请扩大范围、增加运算方式、放宽进退位规则，或减少份数。</p>' : ''}
         ${settings.problemTypes.includes('vertical') ? `<p class="status notice">${settings.problemTypes.length === 1 ? '纯竖式按五列十行' : '混合卷按两列并压缩其中竖式'}排版，每页仍为 50 题；书写空间有限，复杂演算可另用草稿纸。</p>` : ''}
         ${isLocalDev ? '<p class="status notice" role="status">本地预览时二维码指向 GitHub Pages，用手机扫码请部署站点或打开线上地址。</p>' : ''}
-        <div class="preview-note">💡 &nbsp;打印时选择 A4 纸、100% 缩放，并关闭浏览器页眉和页脚；扫描每张试卷右上角的二维码，可在网页查看该份试卷的答案。</div>
+        <div class="preview-note">💡 &nbsp;打印时选 A4、100% 缩放，关闭浏览器页眉页脚；目标打印机可选「另存为 PDF」或「存储为 PDF」直接保存文件。扫描试卷右上角二维码可查看该份答案。</div>
         <div class="paper-scroll">${worksheets.map(({ worksheet }, copyIndex) => Array.from({ length: pages }, (_, page) => printPage(ctx, worksheet, page, copyIndex)).join('')).join('')}${includeAnswers ? answerPagesForWorksheets(ctx, worksheets.map(({ worksheet }) => worksheet)) : ''}</div>
       </section></div>
     </main><footer class="site-footer">用一点点练习，收集好多好多进步。 <span>✳ 小小数学家</span></footer>
