@@ -39,6 +39,10 @@ export function worksheetColumnCount(problems: Problem[], operands: number, limi
     !problem.question && problem.text.length < 16) ? 3 : 2
 }
 
+export function worksheetTitle(): string {
+  return '小小数学家 - 数学练习卷'
+}
+
 export function worksheetSubtitle(settings: { limit: number; operands: number; operations: string[]; problemTypes: string[] }): string {
   const arithmeticOnly = settings.problemTypes.length === 1 && settings.problemTypes[0] === 'calculation'
   if (arithmeticOnly) return `${settings.limit} 以内 · ${settings.operations.join(' · ')} · 每题 ${settings.operands} 个数字`
