@@ -11,10 +11,8 @@ import {
 } from './generator'
 import {
   type PaperStyle,
-  type PresetId,
   type SettingsTab,
   operationSymbols,
-  settingsPresets,
   settingsTabs,
   styleLabels,
 } from './ui-constants'
@@ -36,7 +34,6 @@ let settings: AppSettings = {
 }
 let customLimit = 200
 let useCustomLimit = false
-let activePreset: PresetId = 'grade1-first'
 let activeSettingsTab: SettingsTab = 'basics'
 let paperStyle: PaperStyle = 'plain'
 let includeAnswers = false
@@ -60,7 +57,6 @@ function settingsViewState() {
     settings,
     customLimit,
     useCustomLimit,
-    activePreset,
     activeSettingsTab,
     paperStyle,
     includeAnswers,
@@ -140,16 +136,6 @@ function render(): void {
 
 app.addEventListener('change', (event) => {
   const target = event.target
-  if (target instanceof HTMLSelectElement && target.name === 'rangeShortcut') {
-    if (target.value === 'custom') {
-      activeSettingsTab = 'basics'
-      render()
-      app.querySelector<HTMLInputElement>('input[name="customLimit"]')?.focus({ preventScroll: true })
-      return
-    }
-    app.querySelector<HTMLInputElement>(`input[name="limit"][value="${target.value}"]`)?.click()
-    return
-  }
   if (!(target instanceof HTMLInputElement)) return
   const input = target
   if (input.name === 'style') {
@@ -160,22 +146,7 @@ app.addEventListener('change', (event) => {
     const previousCopies = copies
     const previousCustomLimit = customLimit
     const previousUseCustomLimit = useCustomLimit
-    const previousPreset = activePreset
     const updated = { ...settings }
-    if (input.name === 'preset') {
-      const selectedPreset = input.value as PresetId
-      if (selectedPreset === 'custom') {
-        activePreset = 'custom'
-        error = ''
-        render()
-        return
-      }
-      const preset = settingsPresets.find(({ id }) => id === selectedPreset)
-      if (!preset) return
-      Object.assign(updated, preset.settings)
-      activePreset = preset.id
-      useCustomLimit = false
-    }
     if (input.name === 'count') {
       updated.count = Number(input.value) as Settings['count']
       if (updated.count === 100) copies = 1
@@ -235,14 +206,10 @@ app.addEventListener('change', (event) => {
       const generated = makeWorksheets(updated, copies)
       settings = updated
       worksheets = generated
-      if (input.name !== 'preset' && ['limit', 'customLimit', 'operands', 'operation', 'additionRegrouping', 'subtractionRegrouping'].includes(input.name)) {
-        activePreset = 'custom'
-      }
     } catch (cause) {
       copies = previousCopies
       customLimit = previousCustomLimit
       useCustomLimit = previousUseCustomLimit
-      activePreset = previousPreset
       error = cause instanceof Error ? cause.message : '当前设置无法生成题目，请调整后重试。'
       render()
       return
