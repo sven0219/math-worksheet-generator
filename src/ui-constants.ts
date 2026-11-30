@@ -25,11 +25,15 @@ export const operationSymbols: Operation[] = ['+', '−', '×', '÷']
 export const paperStyles: PaperStyle[] = [
   'plain', 'squares', 'large-squares', 'lines', 'double-lines', 'dots', 'tianzi', 'mi',
 ]
-export const additionRegroupingOptions: Array<[AdditionRegrouping, string]> = [
-  ['any', '随机'], ['without-carry', '不进位'], ['with-carry', '必须进位'],
+export const additionRegroupingOptions: Array<[AdditionRegrouping, string, string]> = [
+  ['any', '随机', '每一步加法既可出进位，也可出不进位，题型更混合。'],
+  ['without-carry', '不进位', '个位相加不满 10，不向十位进 1；多数字算式里每一步加法都不进位。例：23+5、12+6。'],
+  ['with-carry', '必须进位', '个位相加满 10 或更多，必须向十位进 1；多数字算式里每一步加法都要进位。例：38+7、46+9。'],
 ]
-export const subtractionRegroupingOptions: Array<[SubtractionRegrouping, string]> = [
-  ['any', '随机'], ['without-borrow', '不退位'], ['with-borrow', '必须退位'],
+export const subtractionRegroupingOptions: Array<[SubtractionRegrouping, string, string]> = [
+  ['any', '随机', '每一步减法既可退位也可不退位，题型更混合。'],
+  ['without-borrow', '不退位', '被减数每一位都够减，不用向高位借 1；多数字算式里每一步减法都不退位。例：45−12、67−23。'],
+  ['with-borrow', '必须退位', '至少有个位不够减，需要向高位借 1；多数字算式里每一步减法都要退位。例：52−17、63−28。'],
 ]
 export const problemTypeSymbols: Record<ProblemType, string> = {
   calculation: '＝', missing: '□', comparison: '＞', operator: '○', multiplication: '×',

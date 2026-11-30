@@ -25,8 +25,17 @@ export interface SettingsViewState {
   copies: number
 }
 
-function choice(name: string, value: string | number, label: string, selected: boolean): string {
-  return `<label class="choice"><input type="radio" name="${name}" value="${value}" ${selected ? 'checked' : ''}><span>${label}</span></label>`
+function choice(
+  name: string,
+  value: string | number,
+  label: string,
+  selected: boolean,
+  hint?: string,
+): string {
+  const hintAttrs = hint
+    ? ` class="choice choice-hint" data-hint="${hint}" title="${hint}"`
+  : ' class="choice"'
+  return `<label${hintAttrs}><input type="radio" name="${name}" value="${value}" ${selected ? 'checked' : ''}><span>${label}</span></label>`
 }
 
 function settingsSummary(state: SettingsViewState): string {
@@ -62,10 +71,10 @@ function renderAdvancedSettings(state: SettingsViewState): string {
     <div class="control-card"><div class="card-title"><span class="title-icon lavender">A1</span><div><h3>数字到哪里？</h3><p>口算、填空、竖式等的基础数字上限</p></div></div><fieldset><legend>数字范围</legend><div class="choice-row range-options">${limitPresets.map((n) => choice('limit', n, `${n} 以内`, !useCustomLimit && settings.limit === n)).join('')}${choice('limit', 'custom', '自定义', useCustomLimit)}</div><label class="custom-range">自定义上限（2～200）<input type="number" name="customLimit" min="2" max="200" step="1" value="${customLimit}" inputmode="numeric"></label></fieldset><p class="preset-hint">用于口算、填空、比较、填运算符、竖式、有余数除法和小数；口诀、时间、人民币、单位和分数使用各自专项范围。</p></div>
     <div class="control-card"><div class="card-title"><span class="title-icon mint">A2</span><div><h3>做什么运算？</h3><p>用于口算、填空和竖式</p></div></div><fieldset><legend>运算方式（可多选）</legend><div class="choice-row operations">${operationSymbols.map((operator) =>
       `<label class="choice op-choice"><input type="checkbox" name="operation" value="${operator}" ${settings.operations.includes(operator) ? 'checked' : ''}><span><b>${operator}</b>${operationNames[operator]}</span></label>`).join('')}</div></fieldset>
-      ${settings.operations.includes('+') ? `<fieldset class="regrouping-field"><legend>加法进位</legend><div class="choice-row compact-choices">${additionRegroupingOptions.map(([mode, label]) =>
-        choice('additionRegrouping', mode, label, settings.additionRegrouping === mode)).join('')}</div></fieldset>` : ''}
-      ${settings.operations.includes('−') ? `<fieldset class="regrouping-field"><legend>减法退位</legend><div class="choice-row compact-choices">${subtractionRegroupingOptions.map(([mode, label]) =>
-        choice('subtractionRegrouping', mode, label, settings.subtractionRegrouping === mode)).join('')}</div></fieldset>` : ''}
+      ${settings.operations.includes('+') ? `<fieldset class="regrouping-field"><legend title="控制口算、填空、竖式里加法是否向十位进 1">加法进位</legend><div class="choice-row compact-choices">${additionRegroupingOptions.map(([mode, label, hint]) =>
+        choice('additionRegrouping', mode, label, settings.additionRegrouping === mode, hint)).join('')}</div></fieldset>` : ''}
+      ${settings.operations.includes('−') ? `<fieldset class="regrouping-field"><legend title="控制减法被减数个位不够减时是否向高位借 1">减法退位</legend><div class="choice-row compact-choices">${subtractionRegroupingOptions.map(([mode, label, hint]) =>
+        choice('subtractionRegrouping', mode, label, settings.subtractionRegrouping === mode, hint)).join('')}</div></fieldset>` : ''}
       ${settings.operations.includes('+') || settings.operations.includes('−') ? '<p class="regrouping-hint">多数字题中的每一步都会遵守所选规则。</p>' : ''}
       <fieldset><legend>每道口算题几个数字？</legend><div class="choice-row">${([2, 3, 4] as OperandCount[]).map((n) => choice('operands', n, `${n} 个`, settings.operands === n)).join('')}</div></fieldset></div>
     ${settings.problemTypes.includes('multiplication') ? `<div class="control-card"><div class="card-title"><span class="title-icon yellow">A3</span><div><h3>九九乘法专项</h3><p>在上方勾选「九九口诀」后出现</p></div></div><fieldset><legend>选择要练的口诀段</legend><div class="choice-row table-options">${allMultiplicationTables.map((table) =>
