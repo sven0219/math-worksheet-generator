@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "math-print-stats",
+  "account_id": "207c35c02e555767dd7055656fb5840e",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-30",
+  "routes": [
+    {
+      "pattern": "math.svenshen.me/api/print-stats",
+      "zone_name": "svenshen.me"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "math-print-stats",
+      "database_id": "213b365e-995d-4950-b73e-e3a36691986e"
+    }
+  ]
+}

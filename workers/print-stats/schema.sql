@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS print_stats (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  total INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO print_stats (id, total) VALUES (1, 0);

@@ -1,0 +1,15 @@
+{
+  "name": "math-print-stats",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 execute math-print-stats --local --file=schema.sql",
+    "db:migrate:remote": "wrangler d1 execute math-print-stats --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251127.0",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.51.0"
+  }
+}

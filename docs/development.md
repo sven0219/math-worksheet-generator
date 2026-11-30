@@ -39,6 +39,27 @@
 - 仅统计**点击「打印试卷」**；用户用浏览器菜单打印不计入。
 - 不等于真实出纸。
 
+## 全站「已打印 xx 份」计数（Cloudflare Worker + D1）
+
+页面上展示的数字来自 `GET /api/print-stats`；点击打印时前端 `POST` 当前份数（1～10）。需在同一 Cloudflare 账号为 **`math.svenshen.me`** 部署 Worker（GitHub Pages 只托管静态页，不能单独存全站计数）。
+
+### 一次性部署（站点维护者）
+
+在仓库根目录：
+
+1. `cd workers/print-stats && npm install`
+2. `npx wrangler login`（若尚未登录）
+3. `npx wrangler d1 create math-print-stats` → 把返回的 **database_id** 写入 `wrangler.jsonc` 里 `d1_databases[0].database_id`（替换占位 UUID）
+4. `npm run db:migrate:remote`（在 D1 建表）
+5. `npm run deploy`（路由已设为 `math.svenshen.me/api/print-stats`）
+
+部署成功后，打开首页应出现 **「全站已累计打印 N 份试卷」**；未部署 Worker 时该行不显示（不影响出题与打印）。
+
+### 注意
+
+- `POST` 为公开接口，理论上可被刷数；访问量不大时可接受。若有滥用再为 Worker 加 Turnstile 或 Rate Limit。
+- Zaraz 的 `print_worksheet` 与 D1 计数**互不替代**：前者便于 Cloudflare 监视，后者用于给用户看全站累计。
+
 ### 监视里没有数据时
 
 1. 控制台在 `https://math.svenshen.me` 执行 `zaraz`，应是对象而非 `zaraz is not defined`。

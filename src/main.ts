@@ -17,6 +17,7 @@ import { makeWorksheets, hasDuplicateCopies, type SheetCopy } from './worksheet-
 import { loadQrImages, resolveSiteBase, sheetUrl } from './qr-images'
 import { answerPageCount, answerPagesForWorksheets, printPage, worksheetSheetCount, type PrintContext } from './print-templates'
 import { trackPrintWorksheet } from './analytics'
+import { fetchSitePrintStats, reportSitePrint, type SitePrintStats } from './print-stats'
 import { renderSettingsControls } from './settings-templates'
 import { renderSharedAnswersHtml } from './shared-answers-view'
 
@@ -56,6 +57,16 @@ if (new URLSearchParams(window.location.search).has('sheet') && !sharedSheet) {
 }
 
 const app = document.querySelector<HTMLDivElement>('#app')!
+
+let sitePrintStats: SitePrintStats = { state: 'loading', total: 0 }
+
+function renderPrintTally(): string {
+  if (sitePrintStats.state === 'loading') {
+    return '<p class="print-tally" role="status">全站累计打印 <span class="print-tally-pending">统计加载中…</span></p>'
+  }
+  if (sitePrintStats.state === 'unavailable') return ''
+  return `<p class="print-tally" role="status">全站已累计打印 <strong>${sitePrintStats.total}</strong> 份试卷</p>`
+}
 
 function settingsViewState() {
   return {
@@ -125,7 +136,7 @@ function render(): void {
         ${error ? `<p class="status error" role="alert">${escapeHtml(error)}</p>` : ''}
         <button class="generate-button" type="button" data-action="generate">✦ &nbsp;生成新试卷</button>
       </aside>
-       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''} · ${styleLabels[paperStyle]}</p></div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
+       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''} · ${styleLabels[paperStyle]}</p>${renderPrintTally()}</div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
         ${repeated ? `<p class="status notice" role="status">当前设置可生成的不同题目不足，试卷中共有 ${repeated} 道重复题。试试增加数字范围、运算方式、数字个数，或放宽进退位规则吧。</p>` : ''}
         ${duplicateCopies ? '<p class="status error" role="alert">当前设置可用的不同题目太少，无法保证每份试卷不同。请扩大范围、增加运算方式、放宽进退位规则，或减少份数。</p>' : ''}
         ${settings.problemTypes.includes('vertical') ? `<p class="status notice">${settings.problemTypes.length === 1 ? '纯竖式按五列紧凑排版' : '混合卷按三列并压缩其中竖式'}，每页 ${settings.count === 100 ? 50 : settings.count} 题；书写空间有限，复杂演算可另用草稿纸。</p>` : ''}
@@ -264,6 +275,10 @@ app.addEventListener('click', (event) => {
   if (!button) return
   if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) {
     trackPrintWorksheet({ questions: settings.count, copies })
+    void reportSitePrint(copies).then((stats) => {
+      sitePrintStats = stats
+      render()
+    })
     window.print()
   }
   if (button.dataset.action === 'generate') {
@@ -283,4 +298,10 @@ app.addEventListener('click', (event) => {
 })
 
 render()
-if (!sharedSheet) updateQrImages()
+if (!sharedSheet) {
+  void fetchSitePrintStats().then((stats) => {
+    sitePrintStats = stats
+    render()
+  })
+  updateQrImages()
+}
