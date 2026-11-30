@@ -1,5 +1,5 @@
 import { problemTypeOptions, allMultiplicationTables, type AppSettings } from './advanced-generator'
-import type { OperandCount, ProblemType } from './generator'
+import type { OperandCount } from './generator'
 import {
   type PaperStyle,
   type PresetId,
@@ -39,11 +39,6 @@ function choice(name: string, value: string | number, label: string, selected: b
 
 function presetChoice(activePreset: PresetId, id: PresetId, label: string, description: string): string {
   return `<label class="preset-choice"><input type="radio" name="preset" value="${id}" ${activePreset === id ? 'checked' : ''}><span><b>${label}</b><small>${description}</small></span></label>`
-}
-
-function problemTypeChoice(settings: AppSettings, type: ProblemType): string {
-  const label = problemTypeOptions.find(([candidate]) => candidate === type)?.[1] ?? type
-  return `<label class="type-choice"><input type="checkbox" name="problemType" value="${type}" ${settings.problemTypes.includes(type) ? 'checked' : ''}><span><b aria-hidden="true">${problemTypeSymbols[type]}</b>${label}</span></label>`
 }
 
 function presetLabel(activePreset: PresetId): string {
@@ -112,13 +107,15 @@ function renderAdvancedSettings(state: SettingsViewState): string {
       ${settings.operations.includes('+') || settings.operations.includes('−') ? '<p class="regrouping-hint">多数字题中的每一步都会遵守所选规则。</p>' : ''}
       <fieldset><legend>每道口算题几个数字？</legend><div class="choice-row">${([2, 3, 4] as OperandCount[]).map((n) => choice('operands', n, `${n} 个`, settings.operands === n)).join('')}</div></fieldset></div>
   </div>`
+  const specialtyLabels = specialtyTypes.map((type) => problemTypeOptions.find(([candidate]) => candidate === type)?.[1] ?? type).join('、')
+  const lifeLabels = lifeTypes.map((type) => problemTypeOptions.find(([candidate]) => candidate === type)?.[1] ?? type).join('、')
   const types = `<div class="settings-panel ${activeSettingsTab === 'types' ? 'active' : ''}" data-panel="types">
-    <div class="control-card"><div class="card-title"><span class="title-icon peach">B1</span><div><h3>题型专项</h3><p>多选后平均分配并打乱</p></div></div><fieldset><legend>选择一种或多种题型</legend><div class="type-grid">${specialtyTypes.map((type) => problemTypeChoice(settings, type)).join('')}</div></fieldset><p class="preset-hint">填空位置随机；比较题包含数字与算式；填运算符使用加减乘除。</p></div>
+    <div class="control-card topic-guide"><div class="card-title"><span class="title-icon peach">B1</span><div><h3>题型专项</h3><p>在上方「已选题型」中勾选本组</p></div></div><p>包含：${specialtyLabels}。多选后在总题量中尽量均匀分配并打乱。</p><p class="preset-hint">填空位置随机；比较题包含数字与算式；填运算符使用加减乘除。</p>${settings.problemTypes.includes('multiplication') ? '' : '<p class="preset-hint">勾选「九九口诀」后，可在此设置口诀段（B2）。</p>'}</div>
     ${settings.problemTypes.includes('multiplication') ? `<div class="control-card"><div class="card-title"><span class="title-icon yellow">B2</span><div><h3>九九乘法专项</h3><p>乘法、除法和缺项正反练习</p></div></div><fieldset><legend>选择要练的口诀段</legend><div class="choice-row table-options">${allMultiplicationTables.map((table) =>
       `<label class="choice"><input type="checkbox" name="multiplicationTable" value="${table}" ${settings.multiplicationTables.includes(table) ? 'checked' : ''}><span>${table} 的口诀</span></label>`).join('')}</div></fieldset><p class="preset-hint">口诀固定为 2～9，乘积不超过 81，不使用基础计算的数字上限。</p></div>` : ''}
   </div>`
   const life = `<div class="settings-panel ${activeSettingsTab === 'life' ? 'active' : ''}" data-panel="life">
-    <div class="control-card"><div class="card-title"><span class="title-icon mint">C1</span><div><h3>生活与拓展数学</h3><p>小学基础范围，适合综合复习</p></div></div><fieldset><legend>选择一种或多种题型</legend><div class="type-grid">${lifeTypes.map((type) => problemTypeChoice(settings, type)).join('')}</div></fieldset></div>
+    <div class="control-card topic-guide"><div class="card-title"><span class="title-icon mint">C1</span><div><h3>生活与拓展数学</h3><p>在上方「已选题型」中勾选本组</p></div></div><p>包含：${lifeLabels}。选用后按下列专项范围出题。</p></div>
     <div class="control-card topic-guide"><h3>本组范围</h3><ul><li>整点、半点、30/60/90 分钟时长与时分换算</li><li>20 元以内元角分换算，换算后最多 2000 分</li><li>1～9 个长度/质量大单位的双向换算，最多 9000 小单位</li><li>同分母分数：分母 2～9，结果在 0～1；一位小数使用基础计算上限</li></ul><p>时间、人民币、单位和分数采用上述专项范围，不使用整数上限；小数不套用进退位规则。</p></div>
   </div>`
   const print = `<div class="settings-panel ${activeSettingsTab === 'print' ? 'active' : ''}" data-panel="print">

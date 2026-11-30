@@ -5,6 +5,7 @@ import { escapeHtml } from './problem-view'
 import {
   type AdditionRegrouping,
   type OperandCount,
+  type ProblemType,
   type Settings,
   type SubtractionRegrouping,
 } from './generator'
@@ -215,15 +216,6 @@ app.addEventListener('change', (event) => {
     if (input.name === 'subtractionRegrouping') {
       updated.subtractionRegrouping = input.value as SubtractionRegrouping
     }
-    if (input.name === 'problemType') {
-      updated.problemTypes = problemTypeOptions.map(([type]) => type).filter((type) =>
-        app.querySelector<HTMLInputElement>(`input[name="problemType"][value="${type}"]`)?.checked)
-      if (!updated.problemTypes.length) {
-        error = '请至少保留一种题型。'
-        render()
-        return
-      }
-    }
     if (input.name === 'multiplicationTable') {
       updated.multiplicationTables = allMultiplicationTables.filter((table) =>
         app.querySelector<HTMLInputElement>(`input[name="multiplicationTable"][value="${table}"]`)?.checked)
@@ -283,12 +275,29 @@ app.addEventListener('click', (event) => {
     return
   }
   const typeToggle = element.closest<HTMLButtonElement>('[data-toggle-type]')
-  if (typeToggle) {
-    const input = app.querySelector<HTMLInputElement>(`input[name="problemType"][value="${typeToggle.dataset.toggleType}"]`)
-    if (input) {
-      input.checked = !input.checked
-      input.dispatchEvent(new Event('change', { bubbles: true }))
+  if (typeToggle?.dataset.toggleType) {
+    const type = typeToggle.dataset.toggleType as ProblemType
+    if (!problemTypeOptions.some(([candidate]) => candidate === type)) return
+    const toggled: ProblemType[] = settings.problemTypes.includes(type)
+      ? settings.problemTypes.filter((candidate) => candidate !== type)
+      : [...settings.problemTypes, type]
+    if (!toggled.length) {
+      error = '请至少保留一种题型。'
+      render()
+      return
     }
+    const updated = { ...settings, problemTypes: toggled }
+    try {
+      worksheets = makeWorksheets(updated, copies)
+      settings = updated
+      error = ''
+      updateQrImages()
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : '当前设置无法生成题目，请调整后重试。'
+      render()
+      return
+    }
+    render()
     return
   }
   const button = (event.target as Element).closest<HTMLButtonElement>('[data-action]')
