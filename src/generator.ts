@@ -7,7 +7,7 @@ export type ProblemType =
   | 'vertical' | 'remainder' | 'time' | 'money' | 'unit' | 'fraction' | 'decimal'
 
 export interface Settings {
-  count: 50 | 100
+  count: 50 | 60 | 100
   limit: number
   operations: Operation[]
   operands: OperandCount

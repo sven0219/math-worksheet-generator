@@ -14,6 +14,14 @@ export interface PrintContext {
   generatedOn: string
 }
 
+export function questionsPerPage(count: AppSettings['count']): number {
+  return count === 100 ? 50 : count
+}
+
+export function worksheetSheetCount(count: AppSettings['count']): number {
+  return count === 100 ? 2 : 1
+}
+
 function paperFootMeta(ctx: PrintContext): string {
   return `<span class="paper-foot-meta"><span class="paper-foot-host">${escapeHtml(ctx.siteHost)}</span><span class="paper-foot-sep" aria-hidden="true">·</span><time class="paper-foot-date" datetime="${escapeHtml(ctx.generatedOn)}">${escapeHtml(ctx.generatedOn)}</time></span>`
 }
@@ -89,13 +97,15 @@ export function printPage(
   copyIndex: number,
 ): string {
   const { settings, paperStyle, copies, qrImages, sheetUrlForCopy } = ctx
-  const start = page * 50
-  const problems = worksheet.problems.slice(start, start + 50)
+  const perPage = questionsPerPage(settings.count)
+  const start = page * perPage
+  const problems = worksheet.problems.slice(start, start + perPage)
   const columnCount = worksheetColumnCount(problems, settings.operands, settings.limit)
-  const rows = Math.ceil(50 / columnCount)
+  const rows = Math.ceil(perPage / columnCount)
   const columns = Array.from({ length: columnCount }, (_, column) =>
     problems.slice(column * rows, column * rows + rows))
-  return `<section class="paper paper-${paperStyle} ${columnCount === 5 ? 'compact-paper' : ''}" aria-label="试卷第 ${page + 1} 页">${pagePattern(paperStyle)}
+  const dense = perPage === 60 ? ' paper-dense' : ''
+  return `<section class="paper paper-${paperStyle} ${columnCount === 5 ? 'compact-paper' : ''}${dense}" aria-label="试卷第 ${page + 1} 页">${pagePattern(paperStyle)}
     <div class="paper-top">
       <div class="paper-heading"><div><span class="paper-kicker">${copies > 1 ? `第 ${copyIndex + 1} 份 · ` : ''}今天也要加油呀！</span><h2>${worksheetTitle()}</h2></div><div class="paper-heading-right"><div class="paper-qr-stack"><a class="paper-qr" href="${sheetUrlForCopy(copyIndex)}" aria-label="扫码查看这份试卷的答案">${qrImages[copyIndex] ? `<img src="${qrImages[copyIndex]}" alt="扫码查看这份试卷的答案" width="90" height="90">` : '<span>二维码生成中</span>'}</a><span class="paper-qr-hint">扫码看答案</span></div></div></div>
       <p class="paper-subtitle">${worksheetSubtitle({ ...settings, operations: settings.operations.map((operation) => operationNames[operation]) })}</p>
@@ -110,7 +120,7 @@ export function printPage(
 
 /** 50 题多份打印时，每两张答案 A4 各放一份；100 题仍是一份一页。 */
 export function answerCopiesPerPage(count: number): number {
-  return count === 50 ? 2 : 1
+  return count === 50 ? 2 : 1 // 60 题与 100 题答案页各占一张 A4
 }
 
 export function answerPageCount(copies: number, count: number): number {
@@ -118,9 +128,11 @@ export function answerPageCount(copies: number, count: number): number {
 }
 
 function answerColumnsMarkup(worksheet: Worksheet, count: number): string {
-  const columns = Array.from({ length: count / 25 }, (_, column) =>
-    worksheet.problems.slice(column * 25, column * 25 + 25))
-  return `<div class="answer-columns" style="--answer-columns:${columns.length}">${columns.map((column, columnIndex) =>
+  const columnCount = 2
+  const rows = Math.ceil(count / columnCount)
+  const columns = Array.from({ length: columnCount }, (_, column) =>
+    worksheet.problems.slice(column * rows, column * rows + rows))
+  return `<div class="answer-columns" style="--answer-columns:${columnCount};--answer-rows:${rows}">${columns.map((column, columnIndex) =>
     `<div class="answer-column">${column.map((problem, index) =>
       `<div class="answer-row"><span>${columnIndex * 25 + index + 1}.</span><strong>${escapeHtml(problem.answer)}</strong></div>`
     ).join('')}</div>`).join('')}</div>`

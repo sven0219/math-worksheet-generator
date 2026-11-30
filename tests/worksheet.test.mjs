@@ -235,11 +235,7 @@ test('printed blanks and answer pages never expose malformed equality or HTML', 
     assert(view.answerMarkup(problem).includes('shared-result'))
   }
   assert.equal(view.escapeHtml('<script>&'), '&lt;script&gt;&amp;')
-  assert.equal(view.worksheetColumnCount(worksheet.problems, 4, 200), 2)
-  const threeOps = worksheet.problems.filter((problem) => problem.type === 'calculation' && !problem.vertical)
-  if (threeOps.length >= 10) {
-    assert.equal(view.worksheetColumnCount(threeOps.slice(0, 10), 3, 20), 3)
-  }
+  assert.equal(view.worksheetColumnCount(worksheet.problems, 4, 200), 3)
   assert.equal(view.worksheetColumnCount(worksheet.problems.filter((problem) => problem.vertical), 4, 200), 5)
   assert.equal(view.worksheetSubtitle(settings({ problemTypes: advanced.problemTypeOptions.map(([type]) => type) })), '综合练习 · 12 种题型')
 })

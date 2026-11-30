@@ -10,14 +10,12 @@ import {
 } from './generator'
 import {
   type PaperStyle,
-  type SettingsTab,
   operationSymbols,
-  settingsTabs,
   styleLabels,
 } from './ui-constants'
 import { makeWorksheets, hasDuplicateCopies, type SheetCopy } from './worksheet-batch'
 import { loadQrImages, resolveSiteBase, sheetUrl } from './qr-images'
-import { answerPageCount, answerPagesForWorksheets, printPage, type PrintContext } from './print-templates'
+import { answerPageCount, answerPagesForWorksheets, printPage, worksheetSheetCount, type PrintContext } from './print-templates'
 import { renderSettingsControls } from './settings-templates'
 import { renderSharedAnswersHtml } from './shared-answers-view'
 
@@ -33,7 +31,6 @@ let settings: AppSettings = {
 }
 let customLimit = 200
 let useCustomLimit = false
-let activeSettingsTab: SettingsTab = 'basics'
 let paperStyle: PaperStyle = 'plain'
 let includeAnswers = false
 let copies = 1
@@ -64,7 +61,6 @@ function settingsViewState() {
     settings,
     customLimit,
     useCustomLimit,
-    activeSettingsTab,
     paperStyle,
     includeAnswers,
     copies,
@@ -109,8 +105,8 @@ function render(): void {
   const focused = document.activeElement
   const focusSelector = focused instanceof HTMLInputElement && app.contains(focused)
     ? `input[name="${CSS.escape(focused.name)}"][value="${CSS.escape(focused.value)}"]`
-    : focused instanceof HTMLButtonElement && focused.dataset.tab ? `#tab-${focused.dataset.tab}` : null
-  const pages = settings.count / 50
+    : null
+  const pages = worksheetSheetCount(settings.count)
   const repeated = worksheets.reduce((total, { worksheet }) => total + worksheet.repeated, 0)
   const duplicateCopies = hasDuplicateCopies(worksheets)
   const qrPending = qrImages.length !== worksheets.length
@@ -131,7 +127,7 @@ function render(): void {
        <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''} · ${styleLabels[paperStyle]}</p></div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
         ${repeated ? `<p class="status notice" role="status">当前设置可生成的不同题目不足，试卷中共有 ${repeated} 道重复题。试试增加数字范围、运算方式、数字个数，或放宽进退位规则吧。</p>` : ''}
         ${duplicateCopies ? '<p class="status error" role="alert">当前设置可用的不同题目太少，无法保证每份试卷不同。请扩大范围、增加运算方式、放宽进退位规则，或减少份数。</p>' : ''}
-        ${settings.problemTypes.includes('vertical') ? `<p class="status notice">${settings.problemTypes.length === 1 ? '纯竖式按五列十行' : '混合卷按两列并压缩其中竖式'}排版，每页仍为 50 题；书写空间有限，复杂演算可另用草稿纸。</p>` : ''}
+        ${settings.problemTypes.includes('vertical') ? `<p class="status notice">${settings.problemTypes.length === 1 ? '纯竖式按五列紧凑排版' : '混合卷按三列并压缩其中竖式'}，每页 ${settings.count === 100 ? 50 : settings.count} 题；书写空间有限，复杂演算可另用草稿纸。</p>` : ''}
         ${isLocalDev ? '<p class="status notice" role="status">本地预览时二维码指向 GitHub Pages，用手机扫码请部署站点或打开线上地址。</p>' : ''}
         <div class="preview-note">💡 &nbsp;打印：A4、100% 缩放，关闭浏览器页眉页脚。<br>需要电子版时，在打印对话框的目标打印机里选择「打印到 PDF」。<br>试卷右上角二维码可查看该份答案。</div>
         <div class="paper-scroll">${worksheets.map(({ worksheet }, copyIndex) => Array.from({ length: pages }, (_, page) => printPage(ctx, worksheet, page, copyIndex)).join('')).join('')}${includeAnswers ? answerPagesForWorksheets(ctx, worksheets.map(({ worksheet }) => worksheet)) : ''}</div>
@@ -156,6 +152,14 @@ app.addEventListener('change', (event) => {
     const previousCustomLimit = customLimit
     const previousUseCustomLimit = useCustomLimit
     const updated = { ...settings }
+    if (input.name === 'count') {
+      const requested = Number(input.value)
+      if (requested !== 50 && requested !== 60) {
+        render()
+        return
+      }
+      updated.count = requested
+    }
     if (input.name === 'copies') {
       const requested = Number(input.value)
       if (!Number.isInteger(requested) || requested < 1 || requested > 10) {
@@ -228,13 +232,6 @@ app.addEventListener('change', (event) => {
 
 app.addEventListener('click', (event) => {
   const element = event.target as Element
-  const tab = element.closest<HTMLButtonElement>('[data-tab]')
-  if (tab && settingsTabs.some(([id]) => id === tab.dataset.tab)) {
-    activeSettingsTab = tab.dataset.tab as SettingsTab
-    render()
-    app.querySelector<HTMLButtonElement>(`[data-tab="${activeSettingsTab}"]`)?.focus({ preventScroll: true })
-    return
-  }
   const typeToggle = element.closest<HTMLButtonElement>('[data-toggle-type]')
   if (typeToggle?.dataset.toggleType) {
     const type = typeToggle.dataset.toggleType as ProblemType
@@ -279,16 +276,6 @@ app.addEventListener('click', (event) => {
     render()
     document.querySelector('.preview-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-})
-
-app.addEventListener('keydown', (event) => {
-  if (!(event.target instanceof HTMLButtonElement) || !event.target.dataset.tab) return
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-  event.preventDefault()
-  const index = settingsTabs.findIndex(([id]) => id === activeSettingsTab)
-  const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? settingsTabs.length - 1
-    : (index + (event.key === 'ArrowRight' ? 1 : -1) + settingsTabs.length) % settingsTabs.length
-  app.querySelector<HTMLButtonElement>(`[data-tab="${settingsTabs[nextIndex][0]}"]`)?.click()
 })
 
 render()

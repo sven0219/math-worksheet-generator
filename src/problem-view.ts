@@ -32,13 +32,10 @@ export function answerMarkup(problem: Problem): string {
   return `<span>${escapeHtml(problem.question)}</span> <span class="shared-result">填 <strong>${escapeHtml(problem.answer)}</strong></span>${problem.solution ? `<small class="shared-solution">${escapeHtml(problem.solution)}</small>` : ''}`
 }
 
-export function worksheetColumnCount(problems: Problem[], operands: number, limit: number): number {
-  // Fifty vertical exercises need taller rows: five columns × ten rows.
+export function worksheetColumnCount(problems: Problem[], _operands: number, _limit: number): number {
+  // Pure vertical sheets stay five columns × ten rows; all other mixes use three columns.
   if (problems.every((problem) => problem.vertical)) return 5
-  const maxTextLen = operands === 2 ? 16 : operands === 3 ? 20 : 0
-  const compactPage = operands <= 3 && limit <= 100 && maxTextLen > 0 && problems.every((problem) =>
-    !problem.question && !problem.vertical && problem.text.length < maxTextLen)
-  return compactPage ? 3 : 2
+  return 3
 }
 
 export function worksheetTitle(): string {

@@ -63,7 +63,7 @@ export function generateMixedWorksheet(settings: AppSettings, random: () => numb
   if (!Number.isInteger(settings.limit) || settings.limit < 2 || settings.limit > 200) {
     throw new Error('新试卷的数字范围必须是 2～200 的整数。')
   }
-  if (![50, 100].includes(settings.count) || ![2, 3, 4].includes(settings.operands)) throw new Error('题量或数字个数无效。')
+  if (![50, 60, 100].includes(settings.count) || ![2, 3, 4].includes(settings.operands)) throw new Error('题量或数字个数无效。')
   if (!settings.operations.length || settings.operations.some((operator) => !specialtyOperations.includes(operator))) {
     throw new Error('请至少选择一种有效的运算方式。')
   }
