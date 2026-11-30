@@ -10,6 +10,12 @@ export interface PrintContext {
   copies: number
   qrImages: string[]
   sheetUrlForCopy: (copyIndex: number) => string
+  siteHost: string
+  generatedOn: string
+}
+
+function paperFootMeta(ctx: PrintContext): string {
+  return `<span class="paper-foot-meta"><span>${escapeHtml(ctx.siteHost)}</span><span>出题 ${escapeHtml(ctx.generatedOn)}</span></span>`
 }
 
 function gridLines(step: number, width = 210, height = 297): string {
@@ -98,7 +104,7 @@ export function printPage(
     <div class="paper-columns" style="--question-columns:${columnCount};--question-rows:${rows}">${columns.map((column, columnIndex) => `<div class="problem-column">${column.map((problem, index) =>
       `<div class="problem ${problem.vertical ? 'vertical-problem' : ''}" data-problem-type="${problem.type ?? 'calculation'}"><span class="problem-number">${start + columnIndex * rows + index + 1}.</span><span class="problem-expression">${problem.vertical ? verticalMarkup(problem) : questionMarkup(problem)}</span>${!problem.question ? '<span class="answer-area" aria-hidden="true"></span>' : ''}</div>`
     ).join('')}</div>`).join('')}</div>
-    <div class="paper-foot">认真检查每一道题，你真棒！<span>✦ 小小数学家</span></div>
+    <div class="paper-foot">认真检查每一道题，你真棒！${paperFootMeta(ctx)}</div>
   </section>`
 }
 
@@ -139,7 +145,7 @@ function answerBundlePage(
     <div class="paper-top"><div class="paper-heading"><div><span class="paper-kicker">家长核对专用 · 与题目分开</span><h2>${title}</h2></div><span class="paper-page">${settings.count} 题</span></div>
       <p class="paper-subtitle">${bundleNote}按题号查找答案 · 多个空按顺序填写 · 分数可填等值形式</p></div>
     <div class="answer-bundles" style="--answer-bundles:${group.length}">${bundles}</div>
-    <div class="paper-foot">答案页与题目分开打印<span>✦ 小小数学家</span></div>
+    <div class="paper-foot">答案页与题目分开打印${paperFootMeta(ctx)}</div>
   </section>`
 }
 

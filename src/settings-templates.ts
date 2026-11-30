@@ -59,7 +59,7 @@ export function problemTypePicker(settings: AppSettings): string {
 function renderSettingsIntro(state: SettingsViewState): string {
   return `<div class="settings-intro" role="status">
     <b>出题设置</b>
-    <p>当前：<strong>${settingsSummary(state)}</strong>。右侧可预览打印；不满意再点「生成新试卷」换一套题。</p>
+    <p>当前：<strong>${settingsSummary(state)}</strong>。<br>右侧可预览打印；不满意再点「生成新试卷」换一套题。</p>
   </div>`
 }
 

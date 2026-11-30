@@ -38,6 +38,14 @@ let activeSettingsTab: SettingsTab = 'basics'
 let paperStyle: PaperStyle = 'plain'
 let includeAnswers = false
 let copies = 1
+function formatWorksheetDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+let generatedOn = formatWorksheetDate(new Date())
 let worksheets: SheetCopy[] = makeWorksheets(settings, copies)
 let error = ''
 const homeUrl = new URL('.', window.location.href).href
@@ -71,6 +79,8 @@ function printContext(): PrintContext {
     copies,
     qrImages,
     sheetUrlForCopy: (copyIndex) => sheetUrl(siteBase, settings, worksheets[copyIndex], copyIndex),
+    siteHost: new URL(homeUrl).hostname,
+    generatedOn,
   }
 }
 
@@ -206,6 +216,7 @@ app.addEventListener('change', (event) => {
       const generated = makeWorksheets(updated, copies)
       settings = updated
       worksheets = generated
+      generatedOn = formatWorksheetDate(new Date())
     } catch (cause) {
       copies = previousCopies
       customLimit = previousCustomLimit
@@ -245,6 +256,7 @@ app.addEventListener('click', (event) => {
     try {
       worksheets = makeWorksheets(updated, copies)
       settings = updated
+      generatedOn = formatWorksheetDate(new Date())
       error = ''
       updateQrImages()
     } catch (cause) {
@@ -261,6 +273,7 @@ app.addEventListener('click', (event) => {
   if (button.dataset.action === 'generate') {
     try {
       worksheets = makeWorksheets(settings, copies)
+      generatedOn = formatWorksheetDate(new Date())
     } catch (cause) {
       error = cause instanceof Error ? cause.message : '当前设置无法生成题目，请调整后重试。'
       render()

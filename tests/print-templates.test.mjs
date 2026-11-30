@@ -22,9 +22,13 @@ test('print page markup includes QR, fifty problems and escaped answers', () => 
     copies: 1,
     qrImages: ['data:image/png;base64,abc'],
     sheetUrlForCopy: () => 'https://example.test/?sheet=1',
+    siteHost: 'example.test',
+    generatedOn: '2026-11-30',
   }
   const html = printTemplates.printPage(ctx, worksheet, 0, 0)
   assert(html.includes('扫码看答案'))
+  assert(html.includes('example.test'))
+  assert(html.includes('出题 2026-11-30'))
   assert(html.includes('paper-scroll') === false)
   assert(html.includes('class="problem-number">1.'))
   assert.equal((html.match(/class="problem /g) ?? []).length, 50)
@@ -46,7 +50,10 @@ test('multi-copy 50-question answers bundle two copies per answer A4', () => {
       text: `${index} + 1`, answer: index + 1, type: 'calculation',
     })),
   }
-  const ctx = { settings, paperStyle: 'plain', copies: 3, qrImages: [], sheetUrlForCopy: () => '#' }
+  const ctx = {
+    settings, paperStyle: 'plain', copies: 3, qrImages: [], sheetUrlForCopy: () => '#',
+    siteHost: 'example.test', generatedOn: '2026-11-30',
+  }
   assert.equal(printTemplates.answerPageCount(3, 50), 2)
   assert.equal(printTemplates.answerPageCount(1, 50), 1)
   assert.equal(printTemplates.answerPageCount(5, 100), 5)
@@ -60,7 +67,11 @@ test('multi-copy 50-question answers bundle two copies per answer A4', () => {
 test('each paper style renders the expected page pattern', () => {
   const base = { count: 50, limit: 20, operands: 2, operations: ['+'], problemTypes: ['calculation'], multiplicationTables: [2] }
   const worksheet = { repeated: 0, problems: [{ text: '1 + 1', answer: 2, type: 'calculation' }] }
-  const ctx = { settings: { ...base, additionRegrouping: 'any', subtractionRegrouping: 'any' }, paperStyle: 'plain', copies: 1, qrImages: [], sheetUrlForCopy: () => '#' }
+  const ctx = {
+    settings: { ...base, additionRegrouping: 'any', subtractionRegrouping: 'any' },
+    paperStyle: 'plain', copies: 1, qrImages: [], sheetUrlForCopy: () => '#',
+    siteHost: 'example.test', generatedOn: '2026-11-30',
+  }
   for (const paperStyle of ['plain', 'squares', 'large-squares', 'lines', 'double-lines', 'dots', 'tianzi', 'mi']) {
     const html = printTemplates.printPage({ ...ctx, paperStyle }, worksheet, 0, 0)
     if (paperStyle === 'plain') assert(!html.includes('page-pattern'))
