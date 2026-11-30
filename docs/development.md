@@ -53,7 +53,7 @@
 4. `npm run db:migrate:remote`（在 D1 建表）
 5. `npm run deploy`（路由已设为 `math.svenshen.me/api/print-stats`）
 
-部署成功后，打开首页应出现 **「全站已累计打印 N 份试卷」**；未部署 Worker 时该行不显示（不影响出题与打印）。
+部署成功后，首页标题区下方应出现 **「上线至今已打印 N 份试卷」** 横幅；未部署 Worker 时不显示（不影响出题与打印）。
 
 ### 注意
 

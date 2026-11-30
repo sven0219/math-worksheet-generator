@@ -60,12 +60,13 @@ const app = document.querySelector<HTMLDivElement>('#app')!
 
 let sitePrintStats: SitePrintStats = { state: 'loading', total: 0 }
 
-function renderPrintTally(): string {
-  if (sitePrintStats.state === 'loading') {
-    return '<p class="print-tally" role="status">全站累计打印 <span class="print-tally-pending">统计加载中…</span></p>'
-  }
+function renderPrintTallyBanner(): string {
   if (sitePrintStats.state === 'unavailable') return ''
-  return `<p class="print-tally" role="status">全站已累计打印 <strong>${sitePrintStats.total}</strong> 份试卷</p>`
+  const count =
+    sitePrintStats.state === 'loading'
+      ? '<span class="print-tally-pending">…</span>'
+      : `<strong>${sitePrintStats.total}</strong>`
+  return `<div class="print-tally-banner" role="status" aria-live="polite"><div class="print-tally-banner-inner"><span class="print-tally-icon" aria-hidden="true">📋</span><span class="print-tally-text">上线至今已打印 ${count} 份试卷</span></div></div>`
 }
 
 function settingsViewState() {
@@ -130,13 +131,14 @@ function render(): void {
       <div class="hero-copy"><span class="eyebrow">✦ 每天练一点，进步看得见</span><h1>让数学练习，<br><em>变得有趣一点！</em></h1><p>选好题目，挑张喜欢的纸，打印一份专属练习卷。<br>今天也要为自己鼓掌呀！</p></div>
       <div class="hero-doodle" aria-hidden="true"><div class="doodle-sun">✳</div><div class="doodle-card"><span>8 + 5 = ?</span><b>我会算！</b></div><span class="doodle-star">✦</span><span class="doodle-plus">＋</span></div>
     </div></header>
+    ${renderPrintTallyBanner()}
     <main class="workspace"><div class="workspace-heading"><div><span class="section-eyebrow">LET'S GET STARTED</span><h2>制作你的练习卷 <span aria-hidden="true">✏️</span></h2></div><p>简单几步，就能开始今天的数学冒险！</p></div>
       <div class="workspace-grid"><aside class="controls" aria-label="出题设置">
         ${renderSettingsControls(settingsViewState())}
         ${error ? `<p class="status error" role="alert">${escapeHtml(error)}</p>` : ''}
         <button class="generate-button" type="button" data-action="generate">✦ &nbsp;生成新试卷</button>
       </aside>
-       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''} · ${styleLabels[paperStyle]}</p>${renderPrintTally()}</div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
+       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''} · ${styleLabels[paperStyle]}</p></div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
         ${repeated ? `<p class="status notice" role="status">当前设置可生成的不同题目不足，试卷中共有 ${repeated} 道重复题。试试增加数字范围、运算方式、数字个数，或放宽进退位规则吧。</p>` : ''}
         ${duplicateCopies ? '<p class="status error" role="alert">当前设置可用的不同题目太少，无法保证每份试卷不同。请扩大范围、增加运算方式、放宽进退位规则，或减少份数。</p>' : ''}
         ${settings.problemTypes.includes('vertical') ? `<p class="status notice">${settings.problemTypes.length === 1 ? '纯竖式按五列紧凑排版' : '混合卷按三列并压缩其中竖式'}，每页 ${settings.count === 100 ? 50 : settings.count} 题；书写空间有限，复杂演算可另用草稿纸。</p>` : ''}
