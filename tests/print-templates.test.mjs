@@ -34,6 +34,29 @@ test('print page markup includes QR, fifty problems and escaped answers', () => 
   assert(!answerHtml.includes('&lt;script&gt;'))
 })
 
+test('multi-copy 50-question answers bundle two copies per answer A4', () => {
+  const settings = {
+    count: 50, limit: 10, operations: ['+'], operands: 2,
+    additionRegrouping: 'any', subtractionRegrouping: 'any',
+    problemTypes: ['calculation'], multiplicationTables: [2],
+  }
+  const worksheet = {
+    repeated: 0,
+    problems: Array.from({ length: 50 }, (_, index) => ({
+      text: `${index} + 1`, answer: index + 1, type: 'calculation',
+    })),
+  }
+  const ctx = { settings, paperStyle: 'plain', copies: 3, qrImages: [], sheetUrlForCopy: () => '#' }
+  assert.equal(printTemplates.answerPageCount(3, 50), 2)
+  assert.equal(printTemplates.answerPageCount(1, 50), 1)
+  assert.equal(printTemplates.answerPageCount(5, 100), 5)
+  const html = printTemplates.answerPagesForWorksheets(ctx, [worksheet, worksheet, worksheet])
+  assert.equal((html.match(/class="paper answer-page/g) ?? []).length, 2)
+  assert(html.includes('answer-page-multi'))
+  assert(html.includes('第 1、2 份'))
+  assert(html.includes('第 3 份'))
+})
+
 test('each paper style renders the expected page pattern', () => {
   const base = { count: 50, limit: 20, operands: 2, operations: ['+'], problemTypes: ['calculation'], multiplicationTables: [2] }
   const worksheet = { repeated: 0, problems: [{ text: '1 + 1', answer: 2, type: 'calculation' }] }

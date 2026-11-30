@@ -12,7 +12,6 @@ import {
 import {
   type PaperStyle,
   type PresetId,
-  type SettingsMode,
   type SettingsTab,
   operationSymbols,
   settingsPresets,
@@ -21,7 +20,7 @@ import {
 } from './ui-constants'
 import { makeWorksheets, hasDuplicateCopies, type SheetCopy } from './worksheet-batch'
 import { loadQrImages, resolveSiteBase, sheetUrl } from './qr-images'
-import { answerPage, printPage, type PrintContext } from './print-templates'
+import { answerPageCount, answerPagesForWorksheets, printPage, type PrintContext } from './print-templates'
 import { renderSettingsControls } from './settings-templates'
 import { renderSharedAnswersHtml } from './shared-answers-view'
 
@@ -39,7 +38,6 @@ let customLimit = 200
 let useCustomLimit = false
 let activePreset: PresetId = 'grade1-first'
 let activeSettingsTab: SettingsTab = 'basics'
-let settingsMode: SettingsMode = 'quick'
 let paperStyle: PaperStyle = 'plain'
 let includeAnswers = false
 let copies = 1
@@ -64,7 +62,6 @@ function settingsViewState() {
     useCustomLimit,
     activePreset,
     activeSettingsTab,
-    settingsMode,
     paperStyle,
     includeAnswers,
     copies,
@@ -107,8 +104,7 @@ function render(): void {
   const focused = document.activeElement
   const focusSelector = focused instanceof HTMLInputElement && app.contains(focused)
     ? `input[name="${CSS.escape(focused.name)}"][value="${CSS.escape(focused.value)}"]`
-    : focused instanceof HTMLButtonElement && focused.dataset.tab ? `#tab-${focused.dataset.tab}`
-    : focused instanceof HTMLButtonElement && focused.dataset.settingsMode ? `[data-settings-mode="${focused.dataset.settingsMode}"]` : null
+    : focused instanceof HTMLButtonElement && focused.dataset.tab ? `#tab-${focused.dataset.tab}` : null
   const pages = settings.count / 50
   const repeated = worksheets.reduce((total, { worksheet }) => total + worksheet.repeated, 0)
   const duplicateCopies = hasDuplicateCopies(worksheets)
@@ -127,13 +123,13 @@ function render(): void {
         ${error ? `<p class="status error" role="alert">${escapeHtml(error)}</p>` : ''}
         <button class="generate-button" type="button" data-action="generate">✦ &nbsp;生成新试卷</button>
       </aside>
-       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4 · ${styleLabels[paperStyle]}</p></div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
+       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''} · ${styleLabels[paperStyle]}</p></div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
         ${repeated ? `<p class="status notice" role="status">当前设置可生成的不同题目不足，试卷中共有 ${repeated} 道重复题。试试增加数字范围、运算方式、数字个数，或放宽进退位规则吧。</p>` : ''}
         ${duplicateCopies ? '<p class="status error" role="alert">当前设置可用的不同题目太少，无法保证每份试卷不同。请扩大范围、增加运算方式、放宽进退位规则，或减少份数。</p>' : ''}
         ${settings.problemTypes.includes('vertical') ? `<p class="status notice">${settings.problemTypes.length === 1 ? '纯竖式按五列十行' : '混合卷按两列并压缩其中竖式'}排版，每页仍为 50 题；书写空间有限，复杂演算可另用草稿纸。</p>` : ''}
         ${isLocalDev ? '<p class="status notice" role="status">本地预览时二维码指向 GitHub Pages，用手机扫码请部署站点或打开线上地址。</p>' : ''}
         <div class="preview-note">💡 &nbsp;打印时选择 A4 纸、100% 缩放，并关闭浏览器页眉和页脚；扫描每张试卷右上角的二维码，可在网页查看该份试卷的答案。</div>
-        <div class="paper-scroll">${worksheets.map(({ worksheet }, copyIndex) => Array.from({ length: pages }, (_, page) => printPage(ctx, worksheet, page, copyIndex)).join('')).join('')}${includeAnswers ? worksheets.map(({ worksheet }, copyIndex) => answerPage(ctx, worksheet, copyIndex)).join('') : ''}</div>
+        <div class="paper-scroll">${worksheets.map(({ worksheet }, copyIndex) => Array.from({ length: pages }, (_, page) => printPage(ctx, worksheet, page, copyIndex)).join('')).join('')}${includeAnswers ? answerPagesForWorksheets(ctx, worksheets.map(({ worksheet }) => worksheet)) : ''}</div>
       </section></div>
     </main><footer class="site-footer">用一点点练习，收集好多好多进步。 <span>✳ 小小数学家</span></footer>
   </div>`
@@ -146,7 +142,6 @@ app.addEventListener('change', (event) => {
   const target = event.target
   if (target instanceof HTMLSelectElement && target.name === 'rangeShortcut') {
     if (target.value === 'custom') {
-      settingsMode = 'advanced'
       activeSettingsTab = 'basics'
       render()
       app.querySelector<HTMLInputElement>('input[name="customLimit"]')?.focus({ preventScroll: true })
@@ -260,13 +255,6 @@ app.addEventListener('change', (event) => {
 
 app.addEventListener('click', (event) => {
   const element = event.target as Element
-  const modeBtn = element.closest<HTMLButtonElement>('[data-settings-mode]')
-  if (modeBtn?.dataset.settingsMode === 'quick' || modeBtn?.dataset.settingsMode === 'advanced') {
-    settingsMode = modeBtn.dataset.settingsMode
-    render()
-    modeBtn.focus({ preventScroll: true })
-    return
-  }
   const tab = element.closest<HTMLButtonElement>('[data-tab]')
   if (tab && settingsTabs.some(([id]) => id === tab.dataset.tab)) {
     activeSettingsTab = tab.dataset.tab as SettingsTab

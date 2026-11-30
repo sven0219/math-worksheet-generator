@@ -102,17 +102,57 @@ export function printPage(
   </section>`
 }
 
-export function answerPage(ctx: PrintContext, worksheet: Worksheet, copyIndex: number): string {
-  const { settings, copies } = ctx
-  const columns = Array.from({ length: settings.count / 25 }, (_, column) =>
+/** 50 题多份打印时，每两张答案 A4 各放一份；100 题仍是一份一页。 */
+export function answerCopiesPerPage(count: number): number {
+  return count === 50 ? 2 : 1
+}
+
+export function answerPageCount(copies: number, count: number): number {
+  return Math.ceil(copies / answerCopiesPerPage(count))
+}
+
+function answerColumnsMarkup(worksheet: Worksheet, count: number): string {
+  const columns = Array.from({ length: count / 25 }, (_, column) =>
     worksheet.problems.slice(column * 25, column * 25 + 25))
-  return `<section class="paper answer-page" aria-label="参考答案（一张 A4）">
-    <div class="paper-top"><div class="paper-heading"><div><span class="paper-kicker">家长核对专用 · 与题目分开</span><h2>参考答案${copies > 1 ? ` · 第 ${copyIndex + 1} 份` : ''}</h2></div><span class="paper-page">${settings.count} 题</span></div>
-      <p class="paper-subtitle">按题号查找答案 · 多个空按顺序填写 · 分数可填等值形式 · 单独一张 A4</p></div>
-    <div class="answer-columns" style="--answer-columns:${columns.length}">${columns.map((column, columnIndex) =>
-      `<div class="answer-column">${column.map((problem, index) =>
-        `<div class="answer-row"><span>${columnIndex * 25 + index + 1}.</span><strong>${escapeHtml(problem.answer)}</strong></div>`
-      ).join('')}</div>`).join('')}</div>
+  return `<div class="answer-columns" style="--answer-columns:${columns.length}">${columns.map((column, columnIndex) =>
+    `<div class="answer-column">${column.map((problem, index) =>
+      `<div class="answer-row"><span>${columnIndex * 25 + index + 1}.</span><strong>${escapeHtml(problem.answer)}</strong></div>`
+    ).join('')}</div>`).join('')}</div>`
+}
+
+function answerBundlePage(
+  ctx: PrintContext,
+  group: Array<{ worksheet: Worksheet; copyIndex: number }>,
+): string {
+  const { settings, copies } = ctx
+  const bundled = group.length > 1
+  const copyNumbers = group.map(({ copyIndex }) => copyIndex + 1)
+  const title = copies > 1
+    ? bundled ? `参考答案 · 第 ${copyNumbers.join('、')} 份` : `参考答案 · 第 ${copyNumbers[0]} 份`
+    : '参考答案'
+  const bundleNote = copies > 1 && settings.count === 50
+    ? bundled ? '50 题多份时两份答案合印一张，省纸 · ' : ''
+    : ''
+  const bundles = group.map(({ worksheet, copyIndex }) =>
+    `<div class="answer-bundle"${copies > 1 ? ` aria-label="第 ${copyIndex + 1} 份答案"` : ''}>${copies > 1 ? `<p class="answer-bundle-label">第 ${copyIndex + 1} 份</p>` : ''}${answerColumnsMarkup(worksheet, settings.count)}</div>`).join('')
+  return `<section class="paper answer-page${bundled ? ' answer-page-multi' : ''}" aria-label="参考答案">
+    <div class="paper-top"><div class="paper-heading"><div><span class="paper-kicker">家长核对专用 · 与题目分开</span><h2>${title}</h2></div><span class="paper-page">${settings.count} 题</span></div>
+      <p class="paper-subtitle">${bundleNote}按题号查找答案 · 多个空按顺序填写 · 分数可填等值形式</p></div>
+    <div class="answer-bundles" style="--answer-bundles:${group.length}">${bundles}</div>
     <div class="paper-foot">答案页与题目分开打印<span>✦ 小小数学家</span></div>
   </section>`
+}
+
+export function answerPagesForWorksheets(ctx: PrintContext, worksheets: Worksheet[]): string {
+  const per = answerCopiesPerPage(ctx.settings.count)
+  const bundles = worksheets.map((worksheet, copyIndex) => ({ worksheet, copyIndex }))
+  let html = ''
+  for (let index = 0; index < bundles.length; index += per) {
+    html += answerBundlePage(ctx, bundles.slice(index, index + per))
+  }
+  return html
+}
+
+export function answerPage(ctx: PrintContext, worksheet: Worksheet, copyIndex: number): string {
+  return answerBundlePage(ctx, [{ worksheet, copyIndex }])
 }
