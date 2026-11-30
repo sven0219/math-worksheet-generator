@@ -9,7 +9,7 @@ import type {
 export type PaperStyle =
   | 'plain' | 'squares' | 'large-squares' | 'lines' | 'double-lines' | 'dots' | 'tianzi' | 'mi'
 export type PresetId = 'preschool' | 'grade1-first' | 'grade1-second' | 'grade2' | 'custom'
-export type SettingsTab = 'basics' | 'types' | 'life' | 'print'
+export type SettingsTab = 'basics' | 'life' | 'print'
 export type SettingsMode = 'quick' | 'advanced'
 
 export const quickPaperStyles: PaperStyle[] = ['plain', 'squares', 'lines']
@@ -81,7 +81,6 @@ export const specialtyTypes: ProblemType[] = ['calculation', 'missing', 'compari
 export const lifeTypes: ProblemType[] = ['time', 'money', 'unit', 'fraction', 'decimal']
 export const settingsTabs: Array<[SettingsTab, string, string]> = [
   ['basics', '基础计算', '范围与运算'],
-  ['types', '题型专项', '填空、口诀、竖式'],
   ['life', '生活数学', '时间、单位、分数'],
   ['print', '打印设置', '题量、纸张、答案'],
 ]
