@@ -1,5 +1,21 @@
 /* 全站：更圆润、更活泼；闯关页：地图式关卡路线 */
 
+/* 自由出题 / 计算闯关 切换时，横幅外框等高（与较高首页横幅对齐） */
+:root {
+  --hero-inner-min-height: 508px;
+}
+
+.hero .hero-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--hero-inner-min-height);
+}
+
+.practice-mode-nav {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
 .brand-mark {
   background: linear-gradient(145deg, var(--kid-purple), #8b78ff);
   border-radius: 14px;
@@ -18,6 +34,13 @@
 
 .hero {
   background: linear-gradient(125deg, #ffe9c8 0%, #ffd9b0 42%, #f7e8ff 100%);
+}
+
+/* 两页横幅底边同为圆角，避免一切换就出现「一边圆一边直」 */
+.hero:has(.practice-mode-nav) {
+  border-radius: 0 0 32px 32px;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .hero::before {
@@ -64,25 +87,37 @@
     linear-gradient(180deg, #f0f7ff 0%, #fff9f0 45%, #fdfbff 100%);
 }
 
+/* 避免父级 overflow 把底圆角裁成直角、露出底色缝 */
+.levels-shell.screen-shell {
+  overflow: visible;
+}
+
 .levels-shell .hero.levels-hero {
+  margin: 0;
+  background: transparent;
+}
+
+.levels-shell .hero.levels-hero::before {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: linear-gradient(135deg, #7d6cf0 0%, #9b7dff 38%, #ff9f6b 100%);
-  min-height: auto;
-  border-radius: 0 0 32px 32px;
-  margin-bottom: 4px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.levels-shell .hero.levels-hero::after {
+  display: none;
 }
 
 .levels-shell .levels-main {
   padding-top: 20px;
 }
 
-.levels-shell .hero.levels-hero::before,
-.levels-shell .hero.levels-hero::after {
-  display: none;
-}
-
 .levels-shell .hero-inner {
-  min-height: 320px;
-  padding-bottom: 52px;
+  padding: 27px 48px 45px;
 }
 
 .levels-shell .brand,
@@ -471,63 +506,91 @@
   border-radius: 999px;
 }
 
-/* 自由出题 / 计算闯关：两个独立圆角胶囊，同高同款 */
-.practice-mode-nav {
-  margin-top: 24px;
-}
-
-.practice-mode-nav .practice-mode-track {
-  display: inline-flex;
+/* 自由出题 / 计算闯关：一颗圆角胶囊内分段，禁止单钮描边（会看起来像一直角一圆角） */
+.practice-mode-nav .practice-mode-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 6px;
-  width: min(100%, 336px);
-  min-width: unset;
-  padding: 5px;
   box-sizing: border-box;
+  width: min(100%, 336px);
+  height: 48px;
+  padding: 4px;
+  margin: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 2px solid rgba(255, 255, 255, 0.88);
-  box-shadow: 0 6px 22px rgba(105, 85, 215, 0.16);
-  backdrop-filter: blur(8px);
+  background-color: rgba(255, 255, 255, 0.42);
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.82),
+    0 6px 18px rgba(70, 55, 150, 0.14);
+  backdrop-filter: blur(6px);
 }
 
-.practice-mode-nav .practice-mode-tab {
-  display: inline-flex;
-  flex: 1 1 0;
+.practice-mode-nav button.practice-mode-tab {
+  display: flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
-  min-height: 42px;
-  max-height: 42px;
-  padding: 0 16px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
   margin: 0;
-  border: 0;
-  border-radius: 999px !important;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 999px;
+  outline: none;
   -webkit-appearance: none;
   appearance: none;
   font-family: inherit;
   font-size: 14px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   white-space: nowrap;
   cursor: pointer;
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.35);
-  color: #5f5a72;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
   box-shadow: none;
   transition: color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
-.practice-mode-nav .practice-mode-tab:hover {
+.practice-mode-nav button.practice-mode-tab:focus-visible {
+  outline: 2px solid #c8b8f4;
+  outline-offset: 1px;
+}
+
+.practice-mode-nav button.practice-mode-tab:hover:not(.is-active) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.practice-mode-nav button.practice-mode-tab.is-active {
+  background: #fff;
+  color: #6948b8;
+  box-shadow: 0 2px 10px rgba(80, 60, 160, 0.2);
+}
+
+.hero:not(.levels-hero) .practice-mode-nav .practice-mode-segmented {
+  background-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.95),
+    0 6px 16px rgba(160, 110, 70, 0.16);
+}
+
+.hero:not(.levels-hero) .practice-mode-nav button.practice-mode-tab {
+  color: #6a6580;
+}
+
+.hero:not(.levels-hero) .practice-mode-nav button.practice-mode-tab:hover:not(.is-active) {
   color: #4d4988;
   background: rgba(255, 255, 255, 0.55);
 }
 
-.practice-mode-nav .practice-mode-tab.is-active {
-  background: #fff !important;
-  color: #6948b8 !important;
-  box-shadow: 0 1px 5px rgba(105, 85, 215, 0.22) !important;
+.hero:not(.levels-hero) .practice-mode-nav button.practice-mode-tab.is-active {
+  color: #6948b8;
 }
 
 .practice-mode-nav .practice-mode-hint {
@@ -543,22 +606,15 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-.levels-shell .levels-hero .practice-mode-nav .practice-mode-track {
-  box-shadow: 0 6px 24px rgba(35, 28, 75, 0.28);
-}
-
 @media (max-width: 800px) {
-  .practice-mode-nav .practice-mode-track {
+  .practice-mode-nav .practice-mode-segmented {
     width: min(100%, 300px);
-    padding: 4px;
-    gap: 5px;
+    height: 46px;
+    padding: 3px;
   }
 
-  .practice-mode-nav .practice-mode-tab {
-    height: 40px;
-    min-height: 40px;
-    max-height: 40px;
-    padding: 0 10px;
+  .practice-mode-nav button.practice-mode-tab {
+    padding: 0 8px;
     font-size: 13px;
   }
 
@@ -596,7 +652,11 @@
     top: 72px;
   }
 
+  :root {
+    --hero-inner-min-height: 310px;
+  }
+
   .levels-shell .hero-inner {
-    min-height: 280px;
+    padding: 20px 22px 35px;
   }
 }
