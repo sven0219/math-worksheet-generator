@@ -27,7 +27,7 @@ test('print page markup includes QR, fifty problems and escaped answers', () => 
   }
   const html = printTemplates.printPage(ctx, worksheet, 0, 0)
   assert(html.includes('扫码看答案'))
-  assert(html.includes('example.test'))
+  assert(!html.includes('paper-foot-host'))
   assert(html.includes('datetime="2026-11-30"'))
   assert(html.includes('>2026-11-30</time>'))
   assert(html.includes('paper-scroll') === false)
@@ -36,6 +36,8 @@ test('print page markup includes QR, fifty problems and escaped answers', () => 
   assert(!html.includes('<script>'))
   const answerHtml = printTemplates.answerPage(ctx, worksheet, 0)
   assert(answerHtml.includes('参考答案'))
+  assert(answerHtml.includes('paper-foot-host'))
+  assert(answerHtml.includes('example.test'))
   assert(!answerHtml.includes('&lt;script&gt;'))
 })
 

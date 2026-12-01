@@ -22,6 +22,10 @@ export function worksheetSheetCount(count: AppSettings['count']): number {
   return count === 100 ? 2 : 1
 }
 
+function paperFootDate(ctx: PrintContext): string {
+  return `<span class="paper-foot-meta"><time class="paper-foot-date" datetime="${escapeHtml(ctx.generatedOn)}">${escapeHtml(ctx.generatedOn)}</time></span>`
+}
+
 function paperFootMeta(ctx: PrintContext): string {
   return `<span class="paper-foot-meta"><span class="paper-foot-host">${escapeHtml(ctx.siteHost)}</span><span class="paper-foot-sep" aria-hidden="true">·</span><time class="paper-foot-date" datetime="${escapeHtml(ctx.generatedOn)}">${escapeHtml(ctx.generatedOn)}</time></span>`
 }
@@ -91,7 +95,7 @@ export function printPage(
     <div class="paper-columns" style="--question-columns:${columnCount};--question-rows:${rows}">${columns.map((column, columnIndex) => `<div class="problem-column">${column.map((problem, index) =>
       `<div class="problem ${problem.vertical ? 'vertical-problem' : ''}" data-problem-type="${problem.type ?? 'calculation'}"><span class="problem-number">${start + columnIndex * rows + index + 1}.</span><span class="problem-expression">${problem.vertical ? verticalMarkup(problem) : questionMarkup(problem)}</span>${!problem.question ? '<span class="answer-area" aria-hidden="true"></span>' : ''}</div>`
     ).join('')}</div>`).join('')}</div>
-    <div class="paper-foot"><span class="paper-foot-note">认真检查每一道题，你真棒！</span>${paperFootMeta(ctx)}</div>
+    <div class="paper-foot"><span class="paper-foot-note">认真检查每一道题，你真棒！</span>${paperFootDate(ctx)}</div>
   </section>`
 }
 
