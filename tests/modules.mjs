@@ -13,6 +13,7 @@ const sources = [
   'problems/life-generators.ts',
   'advanced-generator.ts',
   'worksheet-link.ts',
+  'learning-levels.ts',
   'problem-view.ts',
   'print-templates.ts',
 ]
@@ -35,6 +36,7 @@ for (const relative of sources) {
 export const generator = await import(pathToFileURL(join(directory, 'generator.mjs')))
 export const advanced = await import(pathToFileURL(join(directory, 'advanced-generator.mjs')))
 export const links = await import(pathToFileURL(join(directory, 'worksheet-link.mjs')))
+export const learningLevels = await import(pathToFileURL(join(directory, 'learning-levels.mjs')))
 export const view = await import(pathToFileURL(join(directory, 'problem-view.mjs')))
 export const printTemplates = await import(pathToFileURL(join(directory, 'print-templates.mjs')))
 await rm(directory, { recursive: true, force: true })

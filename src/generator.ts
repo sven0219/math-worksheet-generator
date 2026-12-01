@@ -37,6 +37,15 @@ export interface Worksheet {
 const randomInt = (min: number, max: number, random: () => number): number =>
   min + Math.floor(random() * (max - min + 1))
 
+function practiceOperand(limit: number, random: () => number): number {
+  if (limit <= 100) return randomInt(1, limit, random)
+  const smallCap = Math.min(99, limit)
+  if (random() < 0.45) return randomInt(1, smallCap, random)
+  const midTop = Math.min(299, limit)
+  if (limit > 299 && random() < 0.7) return randomInt(100, midTop, random)
+  return randomInt(100, limit, random)
+}
+
 export function formatExpression(expression: Expression): string {
   if (expression.kind === 'number') return String(expression.value)
   const left = formatExpression(expression.left)
@@ -129,7 +138,7 @@ function makeProblem(
 ): Problem | null {
   let term: Expression = {
     kind: 'number',
-    value: randomInt(1, settings.limit, random),
+    value: practiceOperand(settings.limit, random),
   }
   let expression: Expression = term
   let completed: Expression | null = null

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advanced, generator, links, view } from './modules.mjs'
+import { advanced, generator, links, view, learningLevels } from './modules.mjs'
 
 const settings = (overrides = {}) => ({
   count: 100, limit: 200, operations: ['+', '−', '×', '÷'], operands: 4,
@@ -210,15 +210,52 @@ test('strict carry/borrow settings still apply to every v4 calculation and verti
   }
 })
 
+test('口诀专项按运算过滤乘除题型', () => {
+  const multiplyOnly = settings({ count: 60, problemTypes: ['multiplication'], operations: ['×'], limit: 20 })
+  const divideOnly = settings({ count: 60, problemTypes: ['multiplication'], operations: ['÷'], limit: 20 })
+  for (let seed = 0; seed < 30; seed++) {
+    const mulSheet = advanced.generateMixedWorksheet(multiplyOnly, seeded(40 + seed))
+  for (const problem of mulSheet.problems) {
+      assert(problem.type === 'multiplication')
+      assert(!/÷/.test(problem.question ?? problem.text), problem.question)
+    }
+    const divSheet = advanced.generateMixedWorksheet(divideOnly, seeded(80 + seed))
+    for (const problem of divSheet.problems) {
+      assert(problem.type === 'multiplication')
+      assert(/÷/.test(problem.question ?? problem.text), problem.question)
+    }
+  }
+})
+
+test('learning levels each generate a valid worksheet', () => {
+  let index = 0
+  for (const level of learningLevels.learningLevels) {
+    const applied = learningLevels.applyLearningLevel(level.id)
+    const worksheet = advanced.generateMixedWorksheet(applied.settings, seeded(900 + index))
+    assert.equal(worksheet.problems.length, applied.settings.count)
+    for (const problem of worksheet.problems) validate(problem, applied.settings)
+    index++
+  }
+})
+
+test('v4 QR accepts limit up to 999', () => {
+  const configuration = settings({ count: 50, limit: 999, problemTypes: ['calculation'], operands: 2, operations: ['+', '−'] })
+  const worksheet = advanced.generateMixedWorksheet(configuration, seeded(777))
+  const encoded = links.encodeSheet(configuration, 777, 1)
+  const decoded = links.decodeSheet(encoded)
+  assert(decoded)
+  assert.deepEqual(decoded.sheet.worksheet, worksheet)
+})
+
 test('invalid settings and damaged or impossible QR links fail safely', () => {
   for (const overrides of [
-    { limit: 201 }, { count: 12 }, { operands: 5 }, { operations: [] }, { problemTypes: [] },
+    { limit: 1000 }, { count: 12 }, { operands: 5 }, { operations: [] }, { problemTypes: [] },
     { problemTypes: ['unknown'] }, { problemTypes: ['multiplication'], multiplicationTables: [] },
     { multiplicationTables: [12] }, { problemTypes: ['remainder'], limit: 2 },
     { limit: 5, problemTypes: ['calculation'], operations: ['+'], additionRegrouping: 'with-carry' },
   ]) assert.throws(() => advanced.generateMixedWorksheet(settings(overrides), seeded(1)))
   for (const link of [null, '', 'bad', '5.50.20.2.3.0.0.1.73.1.1',
-    '4.50.201.2.3.0.0.1.73.1.1', '4.50.20.2.3.0.0.zzz.73.1.1',
+    '4.50.1000.2.3.0.0.1.73.1.1', '4.50.20.2.3.0.0.zzz.73.1.1',
     '4.50.20.2.3.0.0.1.zzz.1.1', '4.50.5.2.1.2.0.1.73.1.1',
     '4.50.20.2.3.0.0.1.73.zzzzzzzzzzzz.1', '4.50.20.2.3.0.0.g.0.1.1',
   ]) assert.equal(links.decodeSheet(link), null, String(link))

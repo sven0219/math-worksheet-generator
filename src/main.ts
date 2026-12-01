@@ -18,6 +18,17 @@ import { answerPageCount, answerPagesForWorksheets, printPage, worksheetSheetCou
 import { fetchSitePrintStats, reportSitePrint, type SitePrintStats } from './print-stats'
 import { renderSettingsControls } from './settings-templates'
 import { renderSharedAnswersHtml } from './shared-answers-view'
+import {
+  applyLearningLevel,
+  getLearningLevel,
+  learningLevelGroups,
+  isLevelId,
+  normalizeLevelId,
+  settingsStillMatchLevel,
+  type LevelId,
+} from './learning-levels'
+import { levelIdFromButton, renderLevelsHtml } from './levels-view'
+import { renderPracticeModeNav } from './practice-mode-nav'
 
 let settings: AppSettings = {
   count: 50,
@@ -31,6 +42,10 @@ let settings: AppSettings = {
 }
 let customLimit = 200
 let useCustomLimit = false
+type ViewMode = 'generator' | 'levels'
+let viewMode: ViewMode = 'generator'
+let activeLevelId: LevelId | null = null
+let levelApplyNotice: { title: string; hint: string; criteria: string } | null = null
 const paperStyle: PaperStyle = 'plain'
 let includeAnswers = false
 let copies = 1
@@ -47,7 +62,10 @@ let error = ''
 const homeUrl = new URL('.', window.location.href).href
 const siteBase = resolveSiteBase(homeUrl)
 const isLocalDev = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-const sharedSheet = decodeSheet(new URLSearchParams(window.location.search).get('sheet'))
+const initialSearch = new URLSearchParams(window.location.search)
+const sharedSheet = decodeSheet(initialSearch.get('sheet'))
+const initialLevelParam = initialSearch.get('level')
+const initialLevelsPage = initialSearch.has('levels')
 let qrImages: string[] = []
 let qrVersion = 0
 if (new URLSearchParams(window.location.search).has('sheet') && !sharedSheet) {
@@ -75,6 +93,101 @@ function settingsViewState() {
     includeAnswers,
     copies,
   }
+}
+
+function syncLocationUrl(): void {
+  const url = new URL(window.location.href)
+  if (sharedSheet) return
+  url.searchParams.delete('sheet')
+  if (viewMode === 'levels') {
+    url.searchParams.delete('level')
+    url.searchParams.set('levels', '')
+  } else if (activeLevelId) {
+    url.searchParams.delete('levels')
+    url.searchParams.set('level', activeLevelId)
+  } else {
+    url.searchParams.delete('levels')
+    url.searchParams.delete('level')
+  }
+  history.replaceState(null, '', url)
+}
+
+function applyLevelAndGenerate(id: LevelId): void {
+  const normalized = normalizeLevelId(id) ?? id
+  const level = getLearningLevel(normalized)
+  const applied = applyLearningLevel(normalized)
+  settings = applied.settings
+  copies = applied.copies
+  useCustomLimit = applied.useCustomLimit
+  customLimit = applied.customLimit
+  activeLevelId = normalized
+  viewMode = 'generator'
+  if (level) {
+    levelApplyNotice = {
+      title: level.title,
+      hint: level.practiceHint,
+      criteria: level.clearCriteria[0],
+    }
+  }
+  try {
+    worksheets = makeWorksheets(settings, copies)
+    generatedOn = formatWorksheetDate(new Date())
+    error = ''
+  } catch (cause) {
+    error = cause instanceof Error ? cause.message : '当前设置无法生成题目，请调整后重试。'
+  }
+  syncLocationUrl()
+  updateQrImages()
+  render()
+  if (!error) {
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    })
+  }
+}
+
+function openLevelsView(): void {
+  viewMode = 'levels'
+  error = ''
+  syncLocationUrl()
+  render()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function openGeneratorHome(): void {
+  viewMode = 'generator'
+  activeLevelId = null
+  levelApplyNotice = null
+  error = ''
+  syncLocationUrl()
+  render()
+}
+
+function renderLevelApplyToast(): string {
+  if (!levelApplyNotice) return ''
+  const { title, hint, criteria } = levelApplyNotice
+  return `<aside class="level-apply-toast" role="status" aria-live="polite">
+    <p class="level-apply-kicker">✦ 已为这一关配好试卷</p>
+    <p class="level-apply-title">「${escapeHtml(title)}」</p>
+    <p class="level-apply-detail">${escapeHtml(hint)} · 左侧可查看或微调设置，右侧即本关练习卷。</p>
+    <p class="level-apply-criteria"><b>通关参考：</b>${escapeHtml(criteria)}</p>
+    <button type="button" class="level-apply-dismiss" data-action="dismiss-level-toast">知道了</button>
+  </aside>`
+}
+
+function renderLevelBanner(): string {
+  if (!activeLevelId) return ''
+  const level = getLearningLevel(activeLevelId)
+  if (!level) return ''
+  const custom = !settingsStillMatchLevel(settings, level, useCustomLimit, customLimit)
+  const customNote = custom
+    ? `<p class="level-banner-custom">当前为自定义练习，设置已与「${escapeHtml(level.title)}」不同。</p>`
+    : ''
+  const pulse = levelApplyNotice ? ' level-banner--pulse' : ''
+  const bannerTitle = level.group && learningLevelGroups[level.group]
+    ? `${learningLevelGroups[level.group].title} · ${level.title}`
+    : level.title
+  return `<section class="level-banner${pulse}" aria-label="当前关卡"><div class="level-banner-main"><span class="level-banner-eyebrow">${escapeHtml(level.stageLabel)}</span><h3 class="level-banner-title">${escapeHtml(bannerTitle)}</h3><p class="level-banner-criteria">${escapeHtml(level.clearCriteria[0])}</p>${customNote}</div><div class="level-banner-actions"><button type="button" class="level-banner-link" data-action="open-levels">返回闯关</button></div></section>`
 }
 
 function printContext(): PrintContext {
@@ -105,10 +218,16 @@ function updateQrImages(): void {
 
 function render(): void {
   if (sharedSheet) {
+    const levelsUrl = `${homeUrl}?levels`
     app.innerHTML = renderSharedAnswersHtml(
       { worksheet: sharedSheet.sheet.worksheet, settings: sharedSheet.settings, copy: sharedSheet.copy },
       homeUrl,
+      levelsUrl,
     )
+    return
+  }
+  if (viewMode === 'levels') {
+    app.innerHTML = renderLevelsHtml()
     return
   }
   const scrollTop = app.querySelector<HTMLElement>('.paper-scroll')?.scrollTop ?? 0
@@ -128,8 +247,10 @@ function render(): void {
       <div class="hero-copy"><span class="eyebrow">✦ 每天练一点，进步看得见</span><h1>让数学练习，<br><em>变得有趣一点！</em></h1><p>选好题目，打印一份清爽白纸练习卷。<br>今天也要为自己鼓掌呀！</p></div>
       <div class="hero-doodle" aria-hidden="true"><div class="doodle-sun">✳</div><div class="doodle-card"><span>8 + 5 = ?</span><b>我会算！</b></div><span class="doodle-star">✦</span><span class="doodle-plus">＋</span></div>
     </div></header>
+    ${renderPracticeModeNav('generator')}
+    <div class="level-apply-wrap">${renderLevelApplyToast()}</div>
     ${renderPrintTallyBanner()}
-    <main class="workspace"><div class="workspace-heading"><div><span class="section-eyebrow">LET'S GET STARTED</span><h2>制作你的练习卷 <span aria-hidden="true">✏️</span></h2></div><p>简单几步，就能开始今天的数学冒险！</p></div>
+    <main class="workspace">${renderLevelBanner()}<div class="workspace-heading"><div><span class="section-eyebrow">LET'S GET STARTED</span><h2>制作你的练习卷 <span aria-hidden="true">✏️</span></h2></div><p>简单几步，就能开始今天的数学冒险！</p></div>
       <div class="workspace-grid"><aside class="controls" aria-label="出题设置">
         ${renderSettingsControls(settingsViewState())}
         ${error ? `<p class="status error" role="alert">${escapeHtml(error)}</p>` : ''}
@@ -184,8 +305,8 @@ app.addEventListener('change', (event) => {
     }
     if (input.name === 'customLimit') {
       const requested = Number(input.value)
-      if (!Number.isInteger(requested) || requested < 2 || requested > 200) {
-        error = '请输入 2～200 之间的整数。'
+      if (!Number.isInteger(requested) || requested < 2 || requested > 999) {
+        error = '请输入 2～999 之间的整数。'
         render()
         return
       }
@@ -268,6 +389,28 @@ app.addEventListener('click', (event) => {
     render()
     return
   }
+  const levelId = levelIdFromButton(event.target as Element)
+  if (levelId && viewMode === 'levels') {
+    applyLevelAndGenerate(levelId)
+    return
+  }
+  const levelsNav = (event.target as Element).closest<HTMLElement>('[data-action="open-levels"]')
+  if (levelsNav) {
+    event.preventDefault()
+    openLevelsView()
+    return
+  }
+  const generatorHome = (event.target as Element).closest<HTMLElement>('[data-action="open-generator-home"]')
+  if (generatorHome) {
+    event.preventDefault()
+    openGeneratorHome()
+    return
+  }
+  if ((event.target as Element).closest('[data-action="dismiss-level-toast"]')) {
+    levelApplyNotice = null
+    render()
+    return
+  }
   const button = (event.target as Element).closest<HTMLButtonElement>('[data-action]')
   if (!button) return
   if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) {
@@ -293,11 +436,20 @@ app.addEventListener('click', (event) => {
   }
 })
 
-render()
 if (!sharedSheet) {
   void fetchSitePrintStats().then((stats) => {
     sitePrintStats = stats
     render()
   })
-  updateQrImages()
+  if (initialLevelsPage) {
+    viewMode = 'levels'
+    render()
+  } else if (initialLevelParam && isLevelId(initialLevelParam)) {
+    applyLevelAndGenerate(normalizeLevelId(initialLevelParam)!)
+  } else {
+    render()
+    updateQrImages()
+  }
+} else {
+  render()
 }

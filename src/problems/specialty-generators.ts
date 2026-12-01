@@ -80,11 +80,21 @@ export function operatorProblem(settings: AppSettings, random: () => number): Pr
   return null
 }
 
+function multiplicationModes(settings: AppSettings): number[] {
+  const mul = settings.operations.includes('×')
+  const div = settings.operations.includes('÷')
+  if (mul && div) return [0, 1, 2, 3]
+  if (div) return [1]
+  if (mul) return [0, 2, 3]
+  return [0, 1, 2, 3]
+}
+
 export function multiplication(settings: AppSettings, random: () => number): Problem {
   const table = pick(settings.multiplicationTables, random)
   const factor = randomInt(2, 9, random)
   const product = table * factor
-  const mode = randomInt(0, 3, random)
+  const modes = multiplicationModes(settings)
+  const mode = pick(modes, random)
   if (mode === 0) {
     const question = `${table} × ${factor} = □`
     return { type: 'multiplication', text: question, question, answer: product, solution: `${table} × ${factor} = ${product}` }

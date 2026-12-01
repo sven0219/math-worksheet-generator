@@ -42,7 +42,7 @@ export function decodeSheet(value: string | null): {
   const limit = Number(limitText)
   const typeMask = Number.parseInt(typeMaskText, 36)
   const tableMask = Number.parseInt(tableMaskText, 36)
-  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff || limit < 2 || limit > (version === '4' ? 200 : 1000)) return null
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff || limit < 2 || limit > (version === '4' ? 999 : 1000)) return null
   if (!Number.isSafeInteger(typeMask) || typeMask < 1 || typeMask >= 2 ** problemTypeOptions.length ||
       !Number.isSafeInteger(tableMask) || tableMask < 0 || tableMask > 255) return null
   const settings: AppSettings = {
