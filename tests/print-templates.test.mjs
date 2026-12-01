@@ -34,6 +34,14 @@ test('print page markup includes QR, fifty problems and escaped answers', () => 
   assert(html.includes('class="problem-number">1.'))
   assert.equal((html.match(/class="problem /g) ?? []).length, 50)
   assert(!html.includes('<script>'))
+  const levelHtml = printTemplates.printPage(
+    { ...ctx, levelHeading: '计算闯关 · 第 3 关 · 100 以内口算' },
+    worksheet,
+    0,
+    0,
+  )
+  assert(levelHtml.includes('计算闯关 · 第 3 关 · 100 以内口算'))
+  assert(levelHtml.includes('paper-kicker">计算闯关</span>'))
   const answerHtml = printTemplates.answerPage(ctx, worksheet, 0)
   assert(answerHtml.includes('参考答案'))
   assert(answerHtml.includes('paper-foot-host'))

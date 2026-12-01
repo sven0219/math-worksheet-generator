@@ -957,6 +957,11 @@ export function getLearningLevel(id: string | null | undefined): LearningLevel |
   return levelById.get(resolved)
 }
 
+/** 打印卷面标题：标明当前闯关关卡 */
+export function levelWorksheetTitle(level: LearningLevel): string {
+  return `计算闯关 · ${level.stageLabel} · ${level.title}`
+}
+
 export function isLevelId(id: string): id is LevelId {
   return normalizeLevelId(id) !== undefined
 }

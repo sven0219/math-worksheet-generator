@@ -21,6 +21,7 @@ import { renderSharedAnswersHtml } from './shared-answers-view'
 import {
   applyLearningLevel,
   getLearningLevel,
+  levelWorksheetTitle,
   learningLevelGroups,
   isLevelId,
   normalizeLevelId,
@@ -191,6 +192,7 @@ function renderLevelBanner(): string {
 }
 
 function printContext(): PrintContext {
+  const level = activeLevelId ? getLearningLevel(activeLevelId) : undefined
   return {
     settings,
     paperStyle,
@@ -199,6 +201,7 @@ function printContext(): PrintContext {
     sheetUrlForCopy: (copyIndex) => sheetUrl(siteBase, settings, worksheets[copyIndex], copyIndex),
     siteHost: new URL(homeUrl).hostname,
     generatedOn,
+    levelHeading: level ? levelWorksheetTitle(level) : undefined,
   }
 }
 
@@ -242,6 +245,7 @@ function render(): void {
   const printDisabled = duplicateCopies || qrPending
   const printLabel = qrPending ? '二维码准备中…' : '打印试卷'
   const ctx = printContext()
+  const previewTitle = ctx.levelHeading ? escapeHtml(ctx.levelHeading) : '你的专属练习卷'
   app.innerHTML = `<div class="screen-shell">
     <header class="hero"><div class="hero-inner"><div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><span>小小数学家 <small>Math Club</small></span></div>
       <div class="hero-copy"><span class="eyebrow">✦ 每天练一点，进步看得见</span><h1>让数学练习，<br><em>变得有趣一点！</em></h1><p>选好题目，打印一份清爽白纸练习卷。<br>今天也要为自己鼓掌呀！</p></div>
@@ -256,7 +260,7 @@ function render(): void {
         ${error ? `<p class="status error" role="alert">${escapeHtml(error)}</p>` : ''}
         <button class="generate-button" type="button" data-action="generate">✦ &nbsp;生成新试卷</button>
       </aside>
-       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>你的专属练习卷</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''}</p></div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
+       <section class="preview-section" aria-label="试卷预览"><div class="preview-toolbar"><div><span class="preview-label">✦ 实时预览</span><h3>${previewTitle}</h3><p>${settings.count} 道题 × ${copies} 份 · ${pages * copies} 张题目 A4${includeAnswers ? ` · ${answerPageCount(copies, settings.count)} 张答案` : ''}</p></div><button class="print-button" type="button" data-action="print" aria-busy="${qrPending}" aria-live="polite" ${printDisabled ? 'disabled' : ''}>${printLabel}${qrPending ? '' : ' <span aria-hidden="true">↗</span>'}</button></div>
         ${repeated ? `<p class="status notice" role="status">当前设置可生成的不同题目不足，试卷中共有 ${repeated} 道重复题。试试增加数字范围、运算方式、数字个数，或放宽进退位规则吧。</p>` : ''}
         ${duplicateCopies ? '<p class="status error" role="alert">当前设置可用的不同题目太少，无法保证每份试卷不同。请扩大范围、增加运算方式、放宽进退位规则，或减少份数。</p>' : ''}
         ${settings.problemTypes.includes('vertical') ? `<p class="status notice">${settings.problemTypes.length === 1 ? '纯竖式按五列紧凑排版' : '混合卷按三列并压缩其中竖式'}，每页 ${settings.count === 100 ? 50 : settings.count} 题；书写空间有限，复杂演算可另用草稿纸。</p>` : ''}

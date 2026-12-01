@@ -38,7 +38,8 @@ export function worksheetColumnCount(problems: Problem[], _operands: number, _li
   return 3
 }
 
-export function worksheetTitle(): string {
+export function worksheetTitle(levelHeading?: string): string {
+  if (levelHeading) return levelHeading
   return '小小数学家 - 数学练习卷'
 }
 

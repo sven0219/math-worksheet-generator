@@ -12,6 +12,8 @@ export interface PrintContext {
   sheetUrlForCopy: (copyIndex: number) => string
   siteHost: string
   generatedOn: string
+  /** 闯关模式下试卷主标题 */
+  levelHeading?: string
 }
 
 export function questionsPerPage(count: AppSettings['count']): number {
@@ -77,7 +79,10 @@ export function printPage(
   page: number,
   copyIndex: number,
 ): string {
-  const { settings, paperStyle, copies, qrImages, sheetUrlForCopy } = ctx
+  const { settings, paperStyle, copies, qrImages, sheetUrlForCopy, levelHeading } = ctx
+  const kicker = levelHeading
+    ? `${copies > 1 ? `第 ${copyIndex + 1} 份 · ` : ''}计算闯关`
+    : `${copies > 1 ? `第 ${copyIndex + 1} 份 · ` : ''}今天也要加油呀！`
   const perPage = questionsPerPage(settings.count)
   const start = page * perPage
   const problems = worksheet.problems.slice(start, start + perPage)
@@ -88,7 +93,7 @@ export function printPage(
   const dense = perPage === 60 ? ' paper-dense' : ''
   return `<section class="paper paper-${paperStyle} ${columnCount === 5 ? 'compact-paper' : ''}${dense}" aria-label="试卷第 ${page + 1} 页">${pagePattern(paperStyle)}
     <div class="paper-top">
-      <div class="paper-heading"><div><span class="paper-kicker">${copies > 1 ? `第 ${copyIndex + 1} 份 · ` : ''}今天也要加油呀！</span><h2>${worksheetTitle()}</h2></div><div class="paper-heading-right"><div class="paper-qr-stack"><a class="paper-qr" href="${sheetUrlForCopy(copyIndex)}" aria-label="扫码查看这份试卷的答案">${qrImages[copyIndex] ? `<img src="${qrImages[copyIndex]}" alt="扫码查看这份试卷的答案" width="90" height="90">` : '<span>二维码生成中</span>'}</a><span class="paper-qr-hint">扫码看答案</span></div></div></div>
+      <div class="paper-heading"><div><span class="paper-kicker">${kicker}</span><h2>${worksheetTitle(levelHeading)}</h2></div><div class="paper-heading-right"><div class="paper-qr-stack"><a class="paper-qr" href="${sheetUrlForCopy(copyIndex)}" aria-label="扫码查看这份试卷的答案">${qrImages[copyIndex] ? `<img src="${qrImages[copyIndex]}" alt="扫码查看这份试卷的答案" width="90" height="90">` : '<span>二维码生成中</span>'}</a><span class="paper-qr-hint">扫码看答案</span></div></div></div>
       <p class="paper-subtitle">${worksheetSubtitle({ ...settings, operations: settings.operations.map((operation) => operationNames[operation]) })}</p>
       <div class="student-fields"><span>姓名：<i></i></span><span>日期：<i></i></span><span>班级：<i></i></span><span>得分：<i></i></span><span>用时：<i></i> 分 <i></i> 秒</span></div>
     </div>
