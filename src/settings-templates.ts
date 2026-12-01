@@ -1,15 +1,11 @@
 import { problemTypeOptions, allMultiplicationTables, type AppSettings } from './advanced-generator'
 import type { OperandCount } from './generator'
 import {
-  type PaperStyle,
   additionRegroupingOptions,
   limitPresets,
   operationNames,
   operationSymbols,
-  paperStyles,
   problemTypeSymbols,
-  styleIcons,
-  styleLabels,
   subtractionRegroupingOptions,
 } from './ui-constants'
 
@@ -17,7 +13,6 @@ export interface SettingsViewState {
   settings: AppSettings
   customLimit: number
   useCustomLimit: boolean
-  paperStyle: PaperStyle
   includeAnswers: boolean
   copies: number
 }
@@ -35,17 +30,6 @@ function choice(
   return `<label${hintAttrs}><input type="radio" name="${name}" value="${value}" ${selected ? 'checked' : ''}><span>${label}</span></label>`
 }
 
-function settingsSummary(state: SettingsViewState): string {
-  const { settings, paperStyle } = state
-  const typeText = settings.problemTypes.length === 1 && settings.problemTypes[0] === 'calculation'
-    ? '口算'
-    : problemTypeOptions
-      .filter(([type]) => settings.problemTypes.includes(type))
-      .map(([, label]) => label)
-      .join('、')
-  return `${settings.limit} 以内 · ${settings.count} 题 · ${typeText} · ${styleLabels[paperStyle]}`
-}
-
 export function problemTypePicker(settings: AppSettings): string {
   return `<div class="selection-summary"><div class="selection-summary-title"><b>已选题型</b><span>${settings.problemTypes.length} 种 · ${settings.count} 题</span></div><div class="selected-types" role="group" aria-label="选择题型">${problemTypeOptions.map(([type, label]) => {
     const selected = settings.problemTypes.includes(type)
@@ -53,15 +37,8 @@ export function problemTypePicker(settings: AppSettings): string {
   }).join('')}</div><p>可多选，选中的题型会尽量均匀混合组卷。</p></div>`
 }
 
-function renderSettingsIntro(state: SettingsViewState): string {
-  return `<div class="settings-intro" role="status">
-    <b>出题设置</b>
-    <p>当前：<strong>${settingsSummary(state)}</strong>。<br>右侧可预览打印；不满意再点「生成新试卷」换一套题。</p>
-  </div>`
-}
-
 function renderAdvancedSettings(state: SettingsViewState): string {
-  const { settings, customLimit, useCustomLimit, paperStyle, includeAnswers, copies } = state
+  const { settings, customLimit, useCustomLimit, includeAnswers, copies } = state
   const basics = `
     <div class="control-card"><div class="card-title"><span class="title-icon lavender">A1</span><div><h3>数字到哪里？</h3><p>口算、填空、竖式等的基础数字上限</p></div></div><fieldset><legend>数字范围</legend><div class="choice-row range-options">${limitPresets.map((n) => choice('limit', n, `${n} 以内`, !useCustomLimit && settings.limit === n)).join('')}${choice('limit', 'custom', '自定义', useCustomLimit)}</div><label class="custom-range">自定义上限（2～200）<input type="number" name="customLimit" min="2" max="200" step="1" value="${customLimit}" inputmode="numeric"></label></fieldset><p class="preset-hint">用于口算、填空、比较、填运算符、竖式、有余数除法和小数；口诀、时间、人民币、单位和分数使用各自专项范围。</p></div>
     <div class="control-card"><div class="card-title"><span class="title-icon mint">A2</span><div><h3>做什么运算？</h3><p>用于口算、填空和竖式</p></div></div><fieldset><legend>运算方式（可多选）</legend><div class="choice-row operations">${operationSymbols.map((operator) =>
@@ -76,10 +53,8 @@ function renderAdvancedSettings(state: SettingsViewState): string {
       `<label class="choice"><input type="checkbox" name="multiplicationTable" value="${table}" ${settings.multiplicationTables.includes(table) ? 'checked' : ''}><span>${table} 的口诀</span></label>`).join('')}</div></fieldset>      <p class="preset-hint">口诀固定为 2～9，乘积不超过 81，不使用基础计算的数字上限。</p></div>` : ''}
     <div class="control-card"><div class="card-title"><span class="title-icon peach">D1</span><div><h3>打印几份？</h3><p>每份 1 张 A4，题目互不相同</p></div></div><fieldset><legend>每页题量</legend><div class="choice-row compact-choices">${([50, 60] as const).map((n) =>
       choice('count', n, `每页 ${n} 题`, settings.count === n || (settings.count === 100 && n === 50))).join('')}</div></fieldset><label class="custom-range">打印份数<input type="number" name="copies" min="1" max="10" step="1" value="${copies}" inputmode="numeric"></label><p class="copies-hint">每页 ${settings.count === 100 ? 50 : settings.count} 题排版，最多 10 份。</p></div>
-    <div class="control-card"><div class="card-title"><span class="title-icon yellow">D2</span><div><h3>挑一张喜欢的纸</h3><p>共八种整页底纹</p></div></div><fieldset><legend>卷面样式</legend><div class="style-grid">${paperStyles.map((style) =>
-      `<label class="style-choice"><input type="radio" name="style" value="${style}" ${paperStyle === style ? 'checked' : ''}><span><b aria-hidden="true">${styleIcons[style]}</b><span class="style-choice-text">${styleLabels[style]}</span></span></label>`).join('')}</div></fieldset></div>
     <label class="answer-toggle"><input type="checkbox" name="answers" ${includeAnswers ? 'checked' : ''}><span><b>附上答案页</b><small>多份打印时两份答案合印一张 A4，省纸。也可扫码核对</small></span></label>`
-  return `${renderSettingsIntro(state)}${problemTypePicker(settings)}<div class="settings-panel active" role="region" aria-label="出题与打印设置">${basics}</div>`
+  return `${problemTypePicker(settings)}<div class="settings-panel active" role="region" aria-label="出题与打印设置">${basics}</div>`
 }
 
 export function renderSettingsControls(state: SettingsViewState): string {
