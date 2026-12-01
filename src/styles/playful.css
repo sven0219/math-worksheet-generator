@@ -359,10 +359,75 @@
   box-shadow: 0 4px 10px #6c58d822;
 }
 
+.level-substep-block .level-group-steps {
+  display: flex;
+  align-items: stretch;
+  gap: 4px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level-substep-block .level-group-step {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+}
+
+.level-substep-block .level-group-step .level-card {
+  flex: 1;
+  width: 100%;
+}
+
 .level-group-arrow {
+  flex: none;
+  align-self: center;
+  padding: 0 2px;
   color: var(--kid-coral);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 900;
+}
+
+/* 分步小关：统一白底、等高、按钮贴底 */
+.levels-shell .level-card--step {
+  min-height: 200px;
+  background: #fff !important;
+  border: 2px solid #ebe6ff;
+  padding: 14px 12px 12px;
+}
+
+.levels-shell .level-card--step:hover {
+  background: #fff !important;
+}
+
+.levels-shell .level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+
+.levels-shell .level-card-compact-meta {
+  margin: 8px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #7a7890;
+  flex: 1;
+  min-height: 2.9em;
+}
+
+.levels-shell .level-card-action {
+  margin-top: auto;
+  width: 100%;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.levels-shell .level-card--step .level-card-action {
+  background: linear-gradient(180deg, var(--step-accent, var(--kid-purple)) 0%, color-mix(in srgb, var(--step-accent, var(--kid-purple)) 78%, #3d2f8a) 100%);
 }
 
 .level-advance-details {
@@ -413,6 +478,23 @@
 }
 
 @media (max-width: 800px) {
+  .level-substep-block .level-group-steps {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .level-substep-block .level-group-step {
+    flex: 1 1 100%;
+  }
+
+  .level-substep-block .level-group-arrow {
+    display: none;
+  }
+
+  .levels-shell .level-card--step {
+    min-height: 0;
+  }
+
   .teacher-step {
     padding-left: 20px;
     padding-top: 68px;

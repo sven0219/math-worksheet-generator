@@ -25,9 +25,11 @@ function renderLevelCard(level: LearningLevel, options?: { compact?: boolean; ad
       ${stepBadge}${stageLine}${advanceTag}
       <span class="level-card-title">${escapeHtml(level.title)}</span>
       <p class="level-card-summary">${escapeHtml(level.summary)}</p>
-      ${compact ? '' : `<p class="level-card-hint">${escapeHtml(level.practiceHint)}</p>`}
+      ${compact
+    ? `<p class="level-card-compact-meta">${escapeHtml(level.suggestedMinutes)}</p>`
+    : `<p class="level-card-hint">${escapeHtml(level.practiceHint)}</p>
       <p class="level-card-time"><b>通关参考</b> ${escapeHtml(level.suggestedMinutes)}</p>
-      <ul class="level-card-criteria">${criteria}</ul>
+      <ul class="level-card-criteria">${criteria}</ul>`}
       <span class="level-card-action">出发闯关 <span aria-hidden="true">✦</span></span>
     </button>`
 }
