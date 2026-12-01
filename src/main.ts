@@ -246,8 +246,8 @@ function render(): void {
     <header class="hero"><div class="hero-inner"><div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><span>小小数学家 <small>Math Club</small></span></div>
       <div class="hero-copy"><span class="eyebrow">✦ 每天练一点，进步看得见</span><h1>让数学练习，<br><em>变得有趣一点！</em></h1><p>选好题目，打印一份清爽白纸练习卷。<br>今天也要为自己鼓掌呀！</p></div>
       <div class="hero-doodle" aria-hidden="true"><div class="doodle-sun">✳</div><div class="doodle-card"><span>8 + 5 = ?</span><b>我会算！</b></div><span class="doodle-star">✦</span><span class="doodle-plus">＋</span></div>
+      ${renderPracticeModeNav('generator')}
     </div></header>
-    ${renderPracticeModeNav('generator')}
     <div class="level-apply-wrap">${renderLevelApplyToast()}</div>
     ${renderPrintTallyBanner()}
     <main class="workspace">${renderLevelBanner()}<div class="workspace-heading"><div><span class="section-eyebrow">LET'S GET STARTED</span><h2>制作你的练习卷 <span aria-hidden="true">✏️</span></h2></div><p>简单几步，就能开始今天的数学冒险！</p></div>
@@ -321,15 +321,6 @@ app.addEventListener('change', (event) => {
     if (input.name === 'subtractionRegrouping') {
       updated.subtractionRegrouping = input.value as SubtractionRegrouping
     }
-    if (input.name === 'multiplicationTable') {
-      updated.multiplicationTables = allMultiplicationTables.filter((table) =>
-        app.querySelector<HTMLInputElement>(`input[name="multiplicationTable"][value="${table}"]`)?.checked)
-      if (!updated.multiplicationTables.length) {
-        error = '请至少保留一段乘法口诀。'
-        render()
-        return
-      }
-    }
     if (input.name === 'operation') {
       updated.operations = operationSymbols.filter((symbol) =>
         [...app.querySelectorAll<HTMLInputElement>('input[name="operation"]')]
@@ -374,7 +365,13 @@ app.addEventListener('click', (event) => {
       render()
       return
     }
-    const updated = { ...settings, problemTypes: toggled }
+    const updated = {
+      ...settings,
+      problemTypes: toggled,
+      multiplicationTables: toggled.includes('multiplication')
+        ? [...allMultiplicationTables]
+        : settings.multiplicationTables,
+    }
     try {
       worksheets = makeWorksheets(updated, copies)
       settings = updated

@@ -54,6 +54,9 @@ export function decodeSheet(value: string | null): {
     problemTypes: problemTypeOptions.map(([type]) => type).filter((_, index) => typeMask & (1 << index)),
     multiplicationTables: allMultiplicationTables.filter((table) => tableMask & (1 << (table - 2))),
   }
+  if (version === '4' && settings.problemTypes.includes('multiplication') && !settings.multiplicationTables.length) {
+    return null
+  }
   try {
     const generator = version === '1' ? generateWorksheetV1 : version === '2' ? generateWorksheetV2
       : version === '3' ? generateWorksheet : generateMixedWorksheet

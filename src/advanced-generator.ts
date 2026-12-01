@@ -75,14 +75,14 @@ export function generateMixedWorksheet(settings: AppSettings, random: () => numb
     throw new Error('题型设置无效。')
   }
   if (settings.multiplicationTables.some((table) => !allMultiplicationTables.includes(table))) throw new Error('口诀段必须为 2～9。')
-  if (settings.problemTypes.includes('multiplication') && !settings.multiplicationTables.length) {
-    throw new Error('口诀专项请至少选择一段口诀。')
-  }
+  const canonicalTables = settings.problemTypes.includes('multiplication')
+    ? [...allMultiplicationTables]
+    : allMultiplicationTables.filter((table) => settings.multiplicationTables.includes(table))
   const canonicalSettings: AppSettings = {
     ...settings,
     operations: specialtyOperations.filter((operation) => settings.operations.includes(operation)),
     problemTypes: problemTypeOptions.map(([type]) => type).filter((type) => settings.problemTypes.includes(type)),
-    multiplicationTables: allMultiplicationTables.filter((table) => settings.multiplicationTables.includes(table)),
+    multiplicationTables: canonicalTables.length ? canonicalTables : [...allMultiplicationTables],
   }
   const plan = Array.from({ length: settings.count }, (_, index) =>
     canonicalSettings.problemTypes[index % canonicalSettings.problemTypes.length])

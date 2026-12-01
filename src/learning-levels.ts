@@ -3,28 +3,48 @@ import type { Operation } from './generator'
 
 export type LevelId =
   | 'l01-10-inner'
+  | 'l01-10-add-only'
+  | 'l01-10-sub-only'
   | 'l02-no-carry-add'
   | 'l02-no-borrow-sub'
   | 'l02-with-carry-add'
   | 'l02-with-borrow-sub'
   | 'l02-mixed'
-  | 'l03-add-sub'
-  | 'l03-multiply'
-  | 'l03-divide'
-  | 'l03-four-ops'
   | 'l03-100-inner'
+  | 'l03-100-add-sub'
+  | 'l03-100-multiply'
+  | 'l03-100-divide'
   | 'l04-3digit'
+  | 'l04-3digit-add'
+  | 'l04-3digit-sub'
   | 'l05-3digit-mixed'
+  | 'l05-3digit-3num'
+  | 'l07-mix-mul-add'
+  | 'l07-mix-div-add'
+  | 'l07-mix-div-sub'
   | 'l06-table-multiply'
-  | 'l07-table-divide'
+  | 'l06-table-divide'
   | 'l08-four-ops-mix'
-  | 'l09-mult-vertical'
-  | 'l10-div-vertical'
-  | 'l11-mult-2digit'
-  | 'l12-div-2digit'
+  | 'l08-two-x-one'
+  | 'l08-multi-x-one'
+  | 'l09-two-div-one'
+  | 'l09-multi-div-one'
+  | 'l10-mult-2digit'
+  | 'l10-div-2digit'
+
+/** 与老师 10 步一一对应的主线关序号 */
+export type LevelTier = 'main' | 'substep' | 'advance'
+
+export interface TeacherStepMeta {
+  step: number
+  stageLabel: string
+  title: string
+  blurb: string
+}
 
 export interface LevelGroupMeta {
   id: string
+  teacherStep: number
   stageLabel: string
   title: string
   blurb: string
@@ -33,8 +53,11 @@ export interface LevelGroupMeta {
 export interface LearningLevel {
   id: LevelId
   order: number
+  /** 老师第几步（1～10），与 stageLabel「第 N 关」一致 */
+  teacherStep: number
+  tier: LevelTier
   stageLabel: string
-  /** 同一关下的分步（如第 2 关五步） */
+  /** 同一老师关下的连续小步（老师明确要求或第 10 关乘除两段） */
   group?: string
   stepIndex?: number
   title: string
@@ -63,42 +86,128 @@ function levelSettings(partial: Partial<AppSettings> & Pick<AppSettings, 'count'
   }
 }
 
-export const learningLevelGroups: Record<string, LevelGroupMeta> = {
-  l02: {
-    id: 'l02',
+export const teacherSteps: TeacherStepMeta[] = [
+  {
+    step: 1,
+    stageLabel: '第 1 关',
+    title: '10 以内',
+    blurb: '10 以内加减口算，60 题约 2～3 分钟；想拆开练可展开「进阶」。',
+  },
+  {
+    step: 2,
     stageLabel: '第 2 关',
     title: '20 以内加减',
-    blurb: '请按 ① → ⑤ 顺序练，每步熟练再点下一步；五步都稳了再进第 3 关。',
+    blurb: '不进位加 → 不退位减 → 进位加 → 退位减 → 混合；60 题约 3～4 分钟。',
   },
-  l03: {
-    id: 'l03',
+  {
+    step: 3,
     stageLabel: '第 3 关',
-    title: '100 以内口算',
-    blurb: '对应老师第 3 步，细分为 ④ 小步：加减 → 乘 → 除 → 四则；稳了再进第 4 关。',
+    title: '100 以内',
+    blurb: '100 以内四则口算，60 题约 5～6 分钟；需要时可展开下方「进阶」分运算练。',
   },
-  l06: {
-    id: 'l06',
+  {
+    step: 4,
+    stageLabel: '第 4 关',
+    title: '三位数加减',
+    blurb: '三位数加减口算；需要时可展开「进阶」只练加或只练减。',
+  },
+  {
+    step: 5,
     stageLabel: '第 5 关',
-    title: '表内乘除',
-    blurb: '对应老师第 5 步（乘法口诀）；② 为口诀除法，再进第 6 关混合。',
+    title: '三位数混合（脱式向）',
+    blurb: '多步加减混合，步骤可写在草稿纸；可先展开「进阶」练三步算式。',
   },
-  l09: {
-    id: 'l09',
-    stageLabel: '第 8～10 关',
-    title: '乘除进阶',
-    blurb: '对应老师第 8～10 步：一位数乘/除 → 多位乘/除两位数；按 ① → ④ 顺序练。',
+  {
+    step: 6,
+    stageLabel: '第 6 关',
+    title: '表内乘除',
+    blurb: '先表内乘法，再表内除法（用口诀想除法）。',
+  },
+  {
+    step: 7,
+    stageLabel: '第 7 关',
+    title: '乘加、除加、除减混合',
+    blurb: '乘加、除加、除减混合，先乘除后加减；需要时可展开「进阶」分项练。',
+  },
+  {
+    step: 8,
+    stageLabel: '第 8 关',
+    title: '一位数乘法',
+    blurb: '两位数 × 一位数，再到多位数 × 一位数。',
+  },
+  {
+    step: 9,
+    stageLabel: '第 9 关',
+    title: '一位数除法',
+    blurb: '两位数 ÷ 一位数，再到多位数 ÷ 一位数（整除口算）。',
+  },
+  {
+    step: 10,
+    stageLabel: '第 10 关',
+    title: '多位 ×/÷ 两位数',
+    blurb: '多位数乘两位数（或三位），再到多位数除以两位数。',
+  },
+]
+
+export const learningLevelGroups: Record<string, LevelGroupMeta> = {
+  t02: {
+    id: 't02',
+    teacherStep: 2,
+    stageLabel: '第 2 关',
+    title: '20 以内加减',
+    blurb: '请按 ①→⑤ 顺序小步晋级。',
+  },
+  t06: {
+    id: 't06',
+    teacherStep: 6,
+    stageLabel: '第 6 关',
+    title: '表内乘除',
+    blurb: '先乘法口诀，再表内除法。',
+  },
+  t08: {
+    id: 't08',
+    teacherStep: 8,
+    stageLabel: '第 8 关',
+    title: '一位数乘法',
+    blurb: '由易到难：两位数 × 一位数 → 多位数 × 一位数。',
+  },
+  t09: {
+    id: 't09',
+    teacherStep: 9,
+    stageLabel: '第 9 关',
+    title: '一位数除法',
+    blurb: '由易到难：两位数 ÷ 一位数 → 多位数 ÷ 一位数。',
+  },
+  t10: {
+    id: 't10',
+    teacherStep: 10,
+    stageLabel: '第 10 关',
+    title: '多位 ×/÷ 两位数',
+    blurb: '先练较复杂的乘法，再练两位数除法口算。',
   },
 }
 
 /** 旧深链仍可用 */
 export const levelIdAliases: Record<string, LevelId> = {
-  'l03-100-inner': 'l03-four-ops',
+  'l03-four-ops': 'l03-100-inner',
+  'l03-add-sub': 'l03-100-inner',
+  'l03-multiply': 'l03-100-multiply',
+  'l03-divide': 'l03-100-divide',
+  'l07-table-divide': 'l06-table-divide',
+  'l07-two-x-one': 'l08-two-x-one',
+  'l07-multi-x-one': 'l08-multi-x-one',
+  'l08-two-div-one': 'l09-two-div-one',
+  'l08-multi-div-one': 'l09-multi-div-one',
+  'l11-mult-2digit': 'l10-mult-2digit',
+  'l12-div-2digit': 'l10-div-2digit',
 }
 
 export const learningLevels: LearningLevel[] = [
   {
     id: 'l01-10-inner',
     order: 1,
+    teacherStep: 1,
+    tier: 'main',
     stageLabel: '第 1 关',
     title: '10 以内口算',
     summary: '两位数以内只含 10 及以下的加减',
@@ -123,9 +232,59 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 10,
   },
   {
+    id: 'l01-10-add-only',
+    order: 2,
+    teacherStep: 1,
+    tier: 'advance',
+    stageLabel: '第 1 关 · 进阶',
+    title: '10 以内只练加法',
+    summary: '与第 1 关同一范围，只出加法',
+    practiceHint: '加法 · 2 个数字 · 每页 60 题',
+    clearCriteria: ['加法稳了可回到主关或试减法进阶'],
+    suggestedMinutes: '约 2～3 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 10,
+      operations: ['+'],
+      operands: 2,
+      additionRegrouping: 'any',
+      subtractionRegrouping: 'any',
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 10,
+  },
+  {
+    id: 'l01-10-sub-only',
+    order: 3,
+    teacherStep: 1,
+    tier: 'advance',
+    stageLabel: '第 1 关 · 进阶',
+    title: '10 以内只练减法',
+    summary: '与第 1 关同一范围，只出减法',
+    practiceHint: '减法 · 2 个数字 · 每页 60 题',
+    clearCriteria: ['减法稳了可回到主关'],
+    suggestedMinutes: '约 2～3 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 10,
+      operations: ['−'],
+      operands: 2,
+      additionRegrouping: 'any',
+      subtractionRegrouping: 'any',
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 10,
+  },
+  {
     id: 'l02-no-carry-add',
     order: 2,
-    group: 'l02',
+    teacherStep: 2,
+    tier: 'substep',
+    group: 't02',
     stepIndex: 1,
     stageLabel: '第 2 关 · 步骤 1',
     title: '不进位加法',
@@ -152,7 +311,9 @@ export const learningLevels: LearningLevel[] = [
   {
     id: 'l02-no-borrow-sub',
     order: 3,
-    group: 'l02',
+    teacherStep: 2,
+    tier: 'substep',
+    group: 't02',
     stepIndex: 2,
     stageLabel: '第 2 关 · 步骤 2',
     title: '不退位减法',
@@ -179,7 +340,9 @@ export const learningLevels: LearningLevel[] = [
   {
     id: 'l02-with-carry-add',
     order: 4,
-    group: 'l02',
+    teacherStep: 2,
+    tier: 'substep',
+    group: 't02',
     stepIndex: 3,
     stageLabel: '第 2 关 · 步骤 3',
     title: '进位加法',
@@ -206,7 +369,9 @@ export const learningLevels: LearningLevel[] = [
   {
     id: 'l02-with-borrow-sub',
     order: 5,
-    group: 'l02',
+    teacherStep: 2,
+    tier: 'substep',
+    group: 't02',
     stepIndex: 4,
     stageLabel: '第 2 关 · 步骤 4',
     title: '退位减法',
@@ -233,7 +398,9 @@ export const learningLevels: LearningLevel[] = [
   {
     id: 'l02-mixed',
     order: 6,
-    group: 'l02',
+    teacherStep: 2,
+    tier: 'substep',
+    group: 't02',
     stepIndex: 5,
     stageLabel: '第 2 关 · 步骤 5',
     title: '加减混合',
@@ -259,92 +426,17 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 20,
   },
   {
-    id: 'l03-add-sub',
+    id: 'l03-100-inner',
     order: 7,
-    group: 'l03',
-    stepIndex: 1,
-    stageLabel: '第 3 关 · 步骤 1',
-    title: '100 以内加减',
-    summary: '两位数加减，巩固进位与退位',
-    practiceHint: '加减 · 2 个数字 · 每页 60 题',
-    clearCriteria: [
-      '100 以内加减熟练',
-      '再练 100 以内乘法',
-    ],
-    suggestedMinutes: '按自家节奏',
-    settings: levelSettings({
-      count: 60,
-      limit: 100,
-      operations: ['+', '−'],
-      operands: 2,
-      problemTypes: ['calculation'],
-    }),
-    defaultCopies: 1,
-    useCustomLimit: false,
-    customLimit: 100,
-  },
-  {
-    id: 'l03-multiply',
-    order: 8,
-    group: 'l03',
-    stepIndex: 2,
-    stageLabel: '第 3 关 · 步骤 2',
-    title: '100 以内乘法',
-    summary: '整十、整百与表内乘法组合',
-    practiceHint: '乘法 · 2 个数字 · 每页 60 题',
-    clearCriteria: [
-      '乘法口算稳定',
-      '再练 100 以内除法',
-    ],
-    suggestedMinutes: '按自家节奏',
-    settings: levelSettings({
-      count: 60,
-      limit: 100,
-      operations: ['×'],
-      operands: 2,
-      problemTypes: ['calculation'],
-    }),
-    defaultCopies: 1,
-    useCustomLimit: false,
-    customLimit: 100,
-  },
-  {
-    id: 'l03-divide',
-    order: 9,
-    group: 'l03',
-    stepIndex: 3,
-    stageLabel: '第 3 关 · 步骤 3',
-    title: '100 以内除法',
-    summary: '整除口算，商与余数均在范围内',
-    practiceHint: '除法 · 2 个数字 · 每页 60 题',
-    clearCriteria: [
-      '除法口算熟练',
-      '再练四则混合',
-    ],
-    suggestedMinutes: '按自家节奏',
-    settings: levelSettings({
-      count: 60,
-      limit: 100,
-      operations: ['÷'],
-      operands: 2,
-      problemTypes: ['calculation'],
-    }),
-    defaultCopies: 1,
-    useCustomLimit: false,
-    customLimit: 100,
-  },
-  {
-    id: 'l03-four-ops',
-    order: 10,
-    group: 'l03',
-    stepIndex: 4,
-    stageLabel: '第 3 关 · 步骤 4',
-    title: '四则混合',
-    summary: '加减乘除四则，2 个数字',
+    teacherStep: 3,
+    tier: 'main',
+    stageLabel: '第 3 关',
+    title: '100 以内口算',
+    summary: '加减乘除四则在 100 以内，2 个数字',
     practiceHint: '四则 · 2 个数字 · 每页 60 题',
     clearCriteria: [
-      '60 题约 5～6 分钟',
-      '计算正确率稳定',
+      '60 题约 5～6 分钟能写完',
+      '正确率稳定',
       '达标后可练三位数',
     ],
     suggestedMinutes: '约 5～6 分钟 / 60 题',
@@ -360,19 +452,87 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 100,
   },
   {
+    id: 'l03-100-add-sub',
+    order: 8,
+    teacherStep: 3,
+    tier: 'advance',
+    stageLabel: '第 3 关 · 进阶',
+    title: '100 以内只练加减',
+    summary: '与第 3 关同一范围，只出加减',
+    practiceHint: '加减 · 2 个数字 · 每页 60 题',
+    clearCriteria: ['加减稳定后可回到「四则主关」或练乘除进阶'],
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 100,
+      operations: ['+', '−'],
+      operands: 2,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 100,
+  },
+  {
+    id: 'l03-100-multiply',
+    order: 9,
+    teacherStep: 3,
+    tier: 'advance',
+    stageLabel: '第 3 关 · 进阶',
+    title: '100 以内只练乘法',
+    summary: '与第 3 关同一范围，只出乘法',
+    practiceHint: '乘法 · 2 个数字 · 每页 60 题',
+    clearCriteria: ['乘法稳定后可回到「四则主关」'],
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 100,
+      operations: ['×'],
+      operands: 2,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 100,
+  },
+  {
+    id: 'l03-100-divide',
+    order: 10,
+    teacherStep: 3,
+    tier: 'advance',
+    stageLabel: '第 3 关 · 进阶',
+    title: '100 以内只练除法',
+    summary: '与第 3 关同一范围，整除口算',
+    practiceHint: '除法 · 2 个数字 · 每页 60 题',
+    clearCriteria: ['除法稳定后可回到「四则主关」'],
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 100,
+      operations: ['÷'],
+      operands: 2,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 100,
+  },
+  {
     id: 'l04-3digit',
     order: 11,
+    teacherStep: 4,
+    tier: 'main',
     stageLabel: '第 4 关',
     title: '三位数加减',
-    summary: '三位数为主，数字多在 100～400（也含复习小题）',
-    practiceHint: '加减 · 2 个数字 · 每页 50 题',
+    summary: '三位数加减口算，数字主要在 100～400',
+    practiceHint: '加减 · 2 个数字 · 每页 60 题',
     clearCriteria: [
       '速度与正确率都能接受',
       '再进入多步混合（脱式向）',
     ],
-    suggestedMinutes: '约 5～6 分钟 / 50 题',
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
     settings: levelSettings({
-      count: 50,
+      count: 60,
       limit: 400,
       operations: ['+', '−'],
       operands: 2,
@@ -383,20 +543,66 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 400,
   },
   {
+    id: 'l04-3digit-add',
+    order: 12,
+    teacherStep: 4,
+    tier: 'advance',
+    stageLabel: '第 4 关 · 进阶',
+    title: '三位数只练加法',
+    summary: '与第 4 关同一范围，只出加法',
+    practiceHint: '加法 · 2 个数字 · 每页 60 题',
+    clearCriteria: ['加法稳了可回到主关或试减法进阶'],
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 400,
+      operations: ['+'],
+      operands: 2,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 400,
+  },
+  {
+    id: 'l04-3digit-sub',
+    order: 13,
+    teacherStep: 4,
+    tier: 'advance',
+    stageLabel: '第 4 关 · 进阶',
+    title: '三位数只练减法',
+    summary: '与第 4 关同一范围，只出减法',
+    practiceHint: '减法 · 2 个数字 · 每页 60 题',
+    clearCriteria: ['减法稳了可回到主关'],
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 400,
+      operations: ['−'],
+      operands: 2,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 400,
+  },
+  {
     id: 'l05-3digit-mixed',
     order: 12,
+    teacherStep: 5,
+    tier: 'main',
     stageLabel: '第 5 关',
-    title: '三位数加减混合',
-    summary: '3～4 个数连加连减，可按步骤写在草稿纸',
-    practiceHint: '多数字口算 · 每页 50 题 · 步骤另纸书写',
+    title: '加减混合与脱式',
+    summary: '三位数加减混合运算，步骤可写在草稿纸（脱式向）',
+    practiceHint: '多数字口算 · 每页 60 题 · 步骤另纸书写',
     clearCriteria: [
       '多步计算顺序正确',
-      '约 5～6 分钟完成 50 题',
-      '达标后可练九九口诀',
+      '约 5～6 分钟完成 60 题',
+      '达标后进入第 6 关（表内乘除）',
     ],
-    suggestedMinutes: '约 5～6 分钟 / 50 题',
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
     settings: levelSettings({
-      count: 50,
+      count: 60,
       limit: 400,
       operations: ['+', '−'],
       operands: 4,
@@ -407,11 +613,35 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 400,
   },
   {
+    id: 'l05-3digit-3num',
+    order: 15,
+    teacherStep: 5,
+    tier: 'advance',
+    stageLabel: '第 5 关 · 进阶',
+    title: '三步加减混合',
+    summary: '与第 5 关同范围，先用 3 个数字练顺序',
+    practiceHint: '加减 · 3 个数字 · 每页 60 题',
+    clearCriteria: ['三步混合顺了再回主关练四步'],
+    suggestedMinutes: '约 5～6 分钟 / 60 题',
+    settings: levelSettings({
+      count: 60,
+      limit: 400,
+      operations: ['+', '−'],
+      operands: 3,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 400,
+  },
+  {
     id: 'l06-table-multiply',
     order: 13,
-    group: 'l06',
+    teacherStep: 6,
+    tier: 'substep',
+    group: 't06',
     stepIndex: 1,
-    stageLabel: '第 5 关 · 步骤 1',
+    stageLabel: '第 6 关 · 步骤 1',
     title: '表内乘法',
     summary: '九九乘法口诀与缺项（不出除法算式）',
     practiceHint: '仅「九九口诀」题型 · 每页 60 题',
@@ -432,17 +662,19 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 20,
   },
   {
-    id: 'l07-table-divide',
+    id: 'l06-table-divide',
     order: 14,
-    group: 'l06',
+    teacherStep: 6,
+    tier: 'substep',
+    group: 't06',
     stepIndex: 2,
-    stageLabel: '第 5 关 · 步骤 2',
+    stageLabel: '第 6 关 · 步骤 2',
     title: '表内除法',
     summary: '用乘法口诀想除法，如 6 × 8 = 48 则 48 ÷ 6 = 8',
     practiceHint: '仅「九九口诀」题型 · 每页 60 题',
     clearCriteria: [
       '表内除法熟练',
-      '可进入四则混合',
+      '达标后进入第 7 关（四则混合）',
     ],
     suggestedMinutes: '按自家节奏',
     settings: levelSettings({
@@ -459,17 +691,19 @@ export const learningLevels: LearningLevel[] = [
   {
     id: 'l08-four-ops-mix',
     order: 15,
-    stageLabel: '第 6 关',
-    title: '乘加除加减混合',
-    summary: '先乘除后加减，3～4 个数混合',
-    practiceHint: '四则 · 3 个数字 · 100 以内 · 每页 50 题',
+    teacherStep: 7,
+    tier: 'main',
+    stageLabel: '第 7 关',
+    title: '乘加、除加、除减混合',
+    summary: '口诀熟练后：先乘除后加减，多数字混合',
+    practiceHint: '四则 · 3 个数字 · 100 以内 · 每页 60 题',
     clearCriteria: [
       '混合运算顺序正确',
-      '无误后再练一位数乘除多位数',
+      '达标后进入第 8 关（一位数乘法）',
     ],
     suggestedMinutes: '按自家节奏',
     settings: levelSettings({
-      count: 50,
+      count: 60,
       limit: 100,
       operations: ['+', '−', '×', '÷'],
       operands: 3,
@@ -480,21 +714,116 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 100,
   },
   {
-    id: 'l09-mult-vertical',
+    id: 'l07-mix-mul-add',
     order: 16,
-    group: 'l09',
+    teacherStep: 7,
+    tier: 'advance',
+    stageLabel: '第 7 关 · 进阶',
+    title: '乘加混合',
+    summary: '与第 7 关同范围，只含乘法和加法',
+    practiceHint: '乘加 · 3 个数字 · 100 以内 · 每页 60 题',
+    clearCriteria: ['乘加顺序正确后可回主关或练其他进阶'],
+    suggestedMinutes: '按自家节奏',
+    settings: levelSettings({
+      count: 60,
+      limit: 100,
+      operations: ['+', '×'],
+      operands: 3,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 100,
+  },
+  {
+    id: 'l07-mix-div-add',
+    order: 17,
+    teacherStep: 7,
+    tier: 'advance',
+    stageLabel: '第 7 关 · 进阶',
+    title: '除加混合',
+    summary: '与第 7 关同范围，只含除法和加法',
+    practiceHint: '除加 · 3 个数字 · 100 以内 · 每页 60 题',
+    clearCriteria: ['除加顺序正确后可回主关'],
+    suggestedMinutes: '按自家节奏',
+    settings: levelSettings({
+      count: 60,
+      limit: 100,
+      operations: ['+', '÷'],
+      operands: 3,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 100,
+  },
+  {
+    id: 'l07-mix-div-sub',
+    order: 18,
+    teacherStep: 7,
+    tier: 'advance',
+    stageLabel: '第 7 关 · 进阶',
+    title: '除减混合',
+    summary: '与第 7 关同范围，只含除法和减法',
+    practiceHint: '除减 · 3 个数字 · 100 以内 · 每页 60 题',
+    clearCriteria: ['除减顺序正确后可回主关'],
+    suggestedMinutes: '按自家节奏',
+    settings: levelSettings({
+      count: 60,
+      limit: 100,
+      operations: ['−', '÷'],
+      operands: 3,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 100,
+  },
+  {
+    id: 'l08-two-x-one',
+    order: 16,
+    teacherStep: 8,
+    tier: 'substep',
+    group: 't08',
     stepIndex: 1,
     stageLabel: '第 8 关 · 步骤 1',
-    title: '一位数 × 多位数',
-    summary: '两位数起，练一位数乘多位数口算（书写可另纸列竖式）',
-    practiceHint: '口算 · 仅乘法 · 200 以内 · 每页 50 题',
+    title: '两位数 × 一位数',
+    summary: '从两位数乘一位数练起，可草稿列竖式',
+    practiceHint: '口算 · 乘法 · 99 以内 · 每页 60 题',
     clearCriteria: [
-      '一位数乘多位数又快又准',
-      '熟练后练多位数 ÷ 一位数',
+      '两位数乘一位数熟练',
+      '再练多位数 × 一位数',
     ],
     suggestedMinutes: '按自家节奏',
     settings: levelSettings({
-      count: 50,
+      count: 60,
+      limit: 99,
+      operations: ['×'],
+      operands: 2,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 99,
+  },
+  {
+    id: 'l08-multi-x-one',
+    order: 17,
+    teacherStep: 8,
+    tier: 'substep',
+    group: 't08',
+    stepIndex: 2,
+    stageLabel: '第 8 关 · 步骤 2',
+    title: '多位数 × 一位数',
+    summary: '扩大到三位数等，一位数乘数',
+    practiceHint: '口算 · 乘法 · 200 以内 · 每页 60 题',
+    clearCriteria: [
+      '多位数乘一位数口算稳定',
+      '达标后进入第 9 关（一位数除法）',
+    ],
+    suggestedMinutes: '按自家节奏',
+    settings: levelSettings({
+      count: 60,
       limit: 200,
       operations: ['×'],
       operands: 2,
@@ -505,21 +834,50 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 200,
   },
   {
-    id: 'l10-div-vertical',
-    order: 17,
-    group: 'l09',
-    stepIndex: 2,
+    id: 'l09-two-div-one',
+    order: 18,
+    teacherStep: 9,
+    tier: 'substep',
+    group: 't09',
+    stepIndex: 1,
     stageLabel: '第 9 关 · 步骤 1',
-    title: '多位数 ÷ 一位数',
-    summary: '整除口算，从两位、三位数除以一位数练起',
-    practiceHint: '口算 · 仅除法 · 200 以内 · 每页 50 题',
+    title: '两位数 ÷ 一位数',
+    summary: '整除口算，从两位数除以一位数练起',
+    practiceHint: '口算 · 除法 · 99 以内 · 每页 60 题',
     clearCriteria: [
-      '一位数除法口算熟练',
-      '简单题能心算后再进阶',
+      '两位数除以一位数熟练',
+      '再练多位数 ÷ 一位数',
     ],
     suggestedMinutes: '按自家节奏',
     settings: levelSettings({
-      count: 50,
+      count: 60,
+      limit: 99,
+      operations: ['÷'],
+      operands: 2,
+      problemTypes: ['calculation'],
+    }),
+    defaultCopies: 1,
+    useCustomLimit: false,
+    customLimit: 99,
+  },
+  {
+    id: 'l09-multi-div-one',
+    order: 19,
+    teacherStep: 9,
+    tier: 'substep',
+    group: 't09',
+    stepIndex: 2,
+    stageLabel: '第 9 关 · 步骤 2',
+    title: '多位数 ÷ 一位数',
+    summary: '整除口算，被除数可到三位数',
+    practiceHint: '口算 · 除法 · 200 以内 · 每页 60 题',
+    clearCriteria: [
+      '多位数除以一位数口算稳定',
+      '达标后进入第 10 关',
+    ],
+    suggestedMinutes: '按自家节奏',
+    settings: levelSettings({
+      count: 60,
       limit: 200,
       operations: ['÷'],
       operands: 2,
@@ -530,21 +888,23 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 200,
   },
   {
-    id: 'l11-mult-2digit',
-    order: 18,
-    group: 'l09',
-    stepIndex: 3,
+    id: 'l10-mult-2digit',
+    order: 20,
+    teacherStep: 10,
+    tier: 'substep',
+    group: 't10',
+    stepIndex: 1,
     stageLabel: '第 10 关 · 步骤 1',
-    title: '多位数 × 两位数',
-    summary: '口算或草稿列竖式，按课本难度练习',
-    practiceHint: '口算 · 仅乘法 · 200 以内 · 每页 50 题',
+    title: '多位数 × 两位数（或三位）',
+    summary: '简单的一位数乘除口算扎实后，练多位乘两位/三位',
+    practiceHint: '口算 · 乘法 · 200 以内 · 每页 60 题',
     clearCriteria: [
       '较复杂乘法能做对',
-      '再练多位数 ÷ 两位数',
+      '熟练后进入「多位数 ÷ 两位数」',
     ],
     suggestedMinutes: '按自家节奏',
     settings: levelSettings({
-      count: 50,
+      count: 60,
       limit: 200,
       operations: ['×'],
       operands: 2,
@@ -555,21 +915,23 @@ export const learningLevels: LearningLevel[] = [
     customLimit: 200,
   },
   {
-    id: 'l12-div-2digit',
-    order: 19,
-    group: 'l09',
-    stepIndex: 4,
+    id: 'l10-div-2digit',
+    order: 21,
+    teacherStep: 10,
+    tier: 'substep',
+    group: 't10',
+    stepIndex: 2,
     stageLabel: '第 10 关 · 步骤 2',
     title: '多位数 ÷ 两位数',
-    summary: '整除口算进阶，按课本进度练习',
-    practiceHint: '口算 · 仅除法 · 200 以内 · 每页 50 题',
+    summary: '整除口算进阶，按课本进度',
+    practiceHint: '口算 · 除法 · 200 以内 · 每页 60 题',
     clearCriteria: [
       '除法口算稳定正确',
       '整数口算线完成，可接小数分数专项',
     ],
     suggestedMinutes: '按自家节奏',
     settings: levelSettings({
-      count: 50,
+      count: 60,
       limit: 200,
       operations: ['÷'],
       operands: 2,

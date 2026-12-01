@@ -230,6 +230,7 @@ test('口诀专项按运算过滤乘除题型', () => {
 test('learning levels each generate a valid worksheet', () => {
   let index = 0
   for (const level of learningLevels.learningLevels) {
+    assert.equal(level.settings.count, 60, `${level.id} should use 60 questions per page`)
     const applied = learningLevels.applyLearningLevel(level.id)
     const worksheet = advanced.generateMixedWorksheet(applied.settings, seeded(900 + index))
     assert.equal(worksheet.problems.length, applied.settings.count)
@@ -250,7 +251,7 @@ test('v4 QR accepts limit up to 999', () => {
 test('invalid settings and damaged or impossible QR links fail safely', () => {
   for (const overrides of [
     { limit: 1000 }, { count: 12 }, { operands: 5 }, { operations: [] }, { problemTypes: [] },
-    { problemTypes: ['unknown'] }, { problemTypes: ['multiplication'], multiplicationTables: [] },
+    { problemTypes: ['unknown'] },
     { multiplicationTables: [12] }, { problemTypes: ['remainder'], limit: 2 },
     { limit: 5, problemTypes: ['calculation'], operations: ['+'], additionRegrouping: 'with-carry' },
   ]) assert.throws(() => advanced.generateMixedWorksheet(settings(overrides), seeded(1)))
