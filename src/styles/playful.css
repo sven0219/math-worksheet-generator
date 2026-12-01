@@ -1,0 +1,436 @@
+/* 全站：更圆润、更活泼；闯关页：地图式关卡路线 */
+
+.brand-mark {
+  background: linear-gradient(145deg, var(--kid-purple), #8b78ff);
+  border-radius: 14px;
+  animation: brand-wiggle 4s ease-in-out infinite;
+}
+
+@keyframes brand-wiggle {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(-6deg) scale(1.04);
+  }
+}
+
+.hero {
+  background: linear-gradient(125deg, #ffe9c8 0%, #ffd9b0 42%, #f7e8ff 100%);
+}
+
+.hero::before {
+  background: radial-gradient(circle, #ffb87a66 0%, transparent 70%);
+}
+
+.hero::after {
+  background: radial-gradient(circle, #b8a0ff55 0%, transparent 72%);
+}
+
+.eyebrow {
+  background: #fff;
+  border: 1.5px solid #ffd4a8;
+  box-shadow: 0 4px 14px #ff9f5a22;
+}
+
+.generate-button {
+  background: linear-gradient(180deg, #7d6aef 0%, #6955d7 48%, #5c49c4 100%);
+  box-shadow: 0 8px 0 #4939b0, 0 12px 24px #6c58d848;
+  border-radius: 16px;
+}
+
+.generate-button:hover {
+  box-shadow: 0 10px 0 #4939b0, 0 16px 28px #6c58d855;
+}
+
+.print-button {
+  background: linear-gradient(180deg, #ff8f6f 0%, #eb765b 100%);
+  box-shadow: 0 6px 0 #c75a42, 0 10px 20px #e86b4a3d;
+}
+
+.control-card,
+.preview-section {
+  border-radius: 24px;
+  border-color: #ebe2f8;
+  box-shadow: var(--kid-shadow);
+}
+
+.practice-mode-tab.is-active {
+  background: linear-gradient(180deg, #fff 0%, #f3eeff 100%);
+  color: var(--kid-purple);
+}
+
+/* —— 闯关冒险页 —— */
+.levels-shell {
+  background:
+    radial-gradient(ellipse 80% 50% at 10% -10%, #b8ebff88, transparent 55%),
+    radial-gradient(ellipse 70% 45% at 95% 0%, #ffe0b888, transparent 50%),
+    linear-gradient(180deg, #f0f7ff 0%, #fff9f0 45%, #fdfbff 100%);
+}
+
+.levels-shell .hero.levels-hero {
+  background: linear-gradient(135deg, #7d6cf0 0%, #9b7dff 38%, #ff9f6b 100%);
+  min-height: auto;
+}
+
+.levels-shell .hero.levels-hero::before,
+.levels-shell .hero.levels-hero::after {
+  display: none;
+}
+
+.levels-shell .hero-inner {
+  min-height: 320px;
+  padding-bottom: 52px;
+}
+
+.levels-shell .brand,
+.levels-shell .brand small {
+  color: #fff;
+  text-shadow: 0 2px 12px #4a3a9a55;
+}
+
+.levels-shell .brand-mark {
+  background: #fff;
+  color: var(--kid-purple);
+  box-shadow: 0 8px 20px #3d2f8a44;
+}
+
+.levels-shell .levels-hero-copy .eyebrow {
+  color: #ff6b4a;
+  border-color: #ffe0c8;
+}
+
+.levels-shell .levels-hero-copy,
+.levels-shell .levels-hero h1,
+.levels-shell .levels-hero-copy p {
+  color: #fff;
+}
+
+.levels-shell .levels-hero h1 strong {
+  color: #ffe566;
+  text-shadow: 0 3px 0 #e85d4a88;
+  font-weight: 900;
+}
+
+.levels-shell .practice-mode-track {
+  background: #ffffffd9;
+  border: 2px solid #ffffffaa;
+  box-shadow: 0 8px 28px #4a3a8a33;
+}
+
+.levels-shell .practice-mode-hint {
+  color: #ffffffd9;
+}
+
+.levels-hero-deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.levels-hero-star,
+.levels-hero-cloud {
+  position: absolute;
+  font-size: 28px;
+  opacity: 0.85;
+  animation: float-deco 5s ease-in-out infinite;
+}
+
+.levels-hero-star--1 {
+  top: 18%;
+  right: 12%;
+  color: #ffe566;
+  font-size: 36px;
+  animation-delay: 0.2s;
+}
+
+.levels-hero-star--2 {
+  top: 42%;
+  right: 28%;
+  color: #fff;
+  font-size: 22px;
+  animation-delay: 0.8s;
+}
+
+.levels-hero-cloud {
+  top: 22%;
+  right: 6%;
+  font-size: 48px;
+  filter: drop-shadow(0 4px 0 #ffffff44);
+  animation-duration: 7s;
+}
+
+@keyframes float-deco {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(6deg);
+  }
+}
+
+.levels-path-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: #fff;
+  border: 2px dashed #c8b8f4;
+  box-shadow: var(--kid-shadow);
+  font-size: 14px;
+  font-weight: 700;
+  color: #5a5080;
+}
+
+.levels-path-intro strong {
+  color: var(--kid-purple);
+}
+
+.levels-main {
+  position: relative;
+}
+
+.levels-section-title {
+  font-size: 24px;
+  color: #3d3560;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.levels-section-title::before {
+  content: '🗺️';
+  font-size: 26px;
+}
+
+.levels-catalog--steps {
+  gap: 32px;
+  padding-left: 4px;
+}
+
+.teacher-step {
+  position: relative;
+  border: none;
+  border-radius: 28px;
+  padding: 20px 20px 18px 76px;
+  background: #fff;
+  box-shadow: var(--kid-shadow);
+  border: 2px solid #ebe4ff;
+}
+
+.teacher-step::before {
+  content: '';
+  position: absolute;
+  left: 36px;
+  top: 78px;
+  bottom: -34px;
+  width: 6px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--step-trail, #c8b8f4) 0 10px,
+    transparent 10px 18px
+  );
+  z-index: 0;
+}
+
+.levels-catalog--steps .teacher-step:last-child::before {
+  display: none;
+}
+
+.teacher-step-medal {
+  position: absolute;
+  left: 18px;
+  top: 22px;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(145deg, var(--step-accent, var(--kid-purple)), #9f8bff);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 16px #6c58d844, inset 0 -3px 0 #00000018;
+  z-index: 1;
+}
+
+.teacher-step[data-step='1'] {
+  --step-accent: #ff8f6b;
+  --step-trail: #ffb89a;
+}
+.teacher-step[data-step='2'] {
+  --step-accent: #ffaa52;
+  --step-trail: #ffc98a;
+}
+.teacher-step[data-step='3'] {
+  --step-accent: #6dd4a8;
+  --step-trail: #9ce8c8;
+}
+.teacher-step[data-step='4'] {
+  --step-accent: #5cb8f0;
+  --step-trail: #8fd4ff;
+}
+.teacher-step[data-step='5'] {
+  --step-accent: #7d8cf5;
+  --step-trail: #a8b4ff;
+}
+.teacher-step[data-step='6'] {
+  --step-accent: #b07cf0;
+  --step-trail: #cfa8ff;
+}
+.teacher-step[data-step='7'] {
+  --step-accent: #f06cb0;
+  --step-trail: #ffa0d0;
+}
+.teacher-step[data-step='8'] {
+  --step-accent: #5a8cf0;
+  --step-trail: #8ab4ff;
+}
+.teacher-step[data-step='9'] {
+  --step-accent: #48c4c4;
+  --step-trail: #7ee0e0;
+}
+.teacher-step[data-step='10'] {
+  --step-accent: #ffb347;
+  --step-trail: #ffd18a;
+}
+
+.teacher-step-stage {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--step-trail, var(--kid-purple-soft));
+  color: #4a4080;
+  font-size: 12px;
+}
+
+.teacher-step-title {
+  font-size: 22px;
+  color: #2e2850;
+}
+
+.teacher-step-body {
+  gap: 16px;
+}
+
+.levels-shell .level-card {
+  border-radius: 22px;
+  border: 2px solid #ebe6ff;
+  background: linear-gradient(180deg, #fff 0%, #faf8ff 100%);
+  box-shadow: 0 10px 24px #6c58d812;
+  transition: transform 0.2s ease, box-shadow 0.2s, border-color 0.2s;
+}
+
+.levels-shell .level-card:hover {
+  transform: translateY(-5px) scale(1.01);
+  border-color: var(--step-accent, #b9a7ea);
+  box-shadow: 0 16px 32px #6c58d828;
+}
+
+.levels-shell .level-card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--step-accent, var(--kid-purple)) 0%, #5c49c4 140%);
+  color: #fff;
+  font-size: 13px;
+}
+
+.levels-shell .level-card--step .level-card-step {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--step-trail, var(--kid-purple-soft));
+  color: #4a4088;
+  font-size: 14px;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 10px #6c58d822;
+}
+
+.level-group-arrow {
+  color: var(--kid-coral);
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.level-advance-details {
+  border-top: 2px dashed #e8e0f8;
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: #faf9ff;
+}
+
+.level-advance-summary-title {
+  color: var(--kid-purple);
+}
+
+.level-banner {
+  border-radius: 22px;
+  border: 2px solid #c8b8f4;
+  background: linear-gradient(105deg, #f4f0ff, #fff5e8);
+}
+
+.level-banner-link,
+.level-apply-dismiss {
+  border-radius: 999px;
+}
+
+.site-footer {
+  color: #8a87a0;
+}
+
+.workspace-heading h2 {
+  color: #3a3560;
+}
+
+.workspace-heading p {
+  color: #7a7890;
+}
+
+.selection-summary {
+  border-radius: 20px;
+  border-color: #e4dbf7;
+}
+
+.selected-types button.selected {
+  border-radius: 12px;
+}
+
+.preview-label {
+  border-radius: 999px;
+}
+
+@media (max-width: 800px) {
+  .teacher-step {
+    padding-left: 20px;
+    padding-top: 68px;
+  }
+
+  .teacher-step-medal {
+    left: 50%;
+    transform: translateX(-50%);
+    top: 14px;
+  }
+
+  .teacher-step::before {
+    left: 50%;
+    margin-left: -3px;
+    top: 72px;
+  }
+
+  .levels-shell .hero-inner {
+    min-height: 280px;
+  }
+}

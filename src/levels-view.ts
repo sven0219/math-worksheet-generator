@@ -28,7 +28,7 @@ function renderLevelCard(level: LearningLevel, options?: { compact?: boolean; ad
       ${compact ? '' : `<p class="level-card-hint">${escapeHtml(level.practiceHint)}</p>`}
       <p class="level-card-time"><b>通关参考</b> ${escapeHtml(level.suggestedMinutes)}</p>
       <ul class="level-card-criteria">${criteria}</ul>
-      <span class="level-card-action">开始本步练习 <span aria-hidden="true">→</span></span>
+      <span class="level-card-action">出发闯关 <span aria-hidden="true">✦</span></span>
     </button>`
 }
 
@@ -78,7 +78,8 @@ function renderTeacherStepSection(stepMeta: (typeof teacherSteps)[number], level
     </details>`)
   }
 
-  return `<section class="teacher-step" aria-labelledby="teacher-step-${stepMeta.step}">
+  return `<section class="teacher-step" data-step="${stepMeta.step}" aria-labelledby="teacher-step-${stepMeta.step}">
+    <span class="teacher-step-medal" aria-hidden="true">${stepMeta.step}</span>
     <header class="teacher-step-header" id="teacher-step-${stepMeta.step}">
       <div class="teacher-step-heading">
         <span class="teacher-step-stage">${escapeHtml(stepMeta.stageLabel)}</span>
@@ -102,18 +103,24 @@ function renderLevelsCatalog(): string {
 export function renderLevelsHtml(): string {
   return `<div class="screen-shell levels-shell">
     <header class="hero levels-hero">
+      <div class="levels-hero-deco" aria-hidden="true">
+        <span class="levels-hero-cloud">☁️</span>
+        <span class="levels-hero-star levels-hero-star--1">★</span>
+        <span class="levels-hero-star levels-hero-star--2">✦</span>
+      </div>
       <div class="hero-inner">
         <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><span>小小数学家 <small>Math Club</small></span></div>
         <div class="hero-copy levels-hero-copy">
-          <span class="eyebrow">✦ 循序渐进</span>
+          <span class="eyebrow">🏁 口算冒险开始啦</span>
           <h1>计算<strong>闯关</strong></h1>
-          <p>共 <strong>10 关</strong>：每关先有主线，需要时再展开「进阶」。卷上记用时与得分，达标再进下一关。<br>通关靠家长与孩子自评，本站不保存进度。</p>
+          <p>一路上有 <strong>10 个关卡</strong>，练好算力就能往前走！点卡片就能出练习卷，记得写上用时和得分哟～<br>达标了再闯下一关，进度存在家里的小本子上就可以啦。</p>
         </div>
         ${renderPracticeModeNav('levels')}
       </div>
     </header>
     <main class="levels-main">
-      <h2 class="levels-section-title">全部关卡</h2>
+      <p class="levels-path-intro">顺着路线从 <strong>第 1 关</strong> 往前走；有「进阶」的地方想多练再点开，不点也不影响晋级。</p>
+      <h2 class="levels-section-title">冒险地图</h2>
       <div class="levels-catalog levels-catalog--steps">${renderLevelsCatalog()}</div>
     </main>
     <footer class="site-footer"><span class="site-footer-copy">每一关都是向前的台阶。题目在浏览器本地生成。</span><span class="site-footer-brand">✳ 小小数学家</span></footer>
