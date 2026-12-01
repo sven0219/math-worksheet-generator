@@ -121,7 +121,7 @@ export function renderLevelsHtml(): string {
       </div>
     </header>
     <main class="levels-main">
-      <p class="levels-path-intro">顺着路线从 <strong>第 1 关</strong> 往前走；有「进阶」的地方想多练再点开，不点也不影响晋级。</p>
+      <p class="levels-path-intro">点任意关卡，就能<strong>快速配好题目</strong>并生成练习卷；想多练某一类运算时再展开「进阶」，不展开也不影响晋级。</p>
       <h2 class="levels-section-title">冒险地图</h2>
       <div class="levels-catalog levels-catalog--steps">${renderLevelsCatalog()}</div>
     </main>

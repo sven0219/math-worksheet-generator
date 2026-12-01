@@ -56,11 +56,6 @@
   box-shadow: var(--kid-shadow);
 }
 
-.practice-mode-tab.is-active {
-  background: linear-gradient(180deg, #fff 0%, #f3eeff 100%);
-  color: var(--kid-purple);
-}
-
 /* —— 闯关冒险页 —— */
 .levels-shell {
   background:
@@ -72,6 +67,12 @@
 .levels-shell .hero.levels-hero {
   background: linear-gradient(135deg, #7d6cf0 0%, #9b7dff 38%, #ff9f6b 100%);
   min-height: auto;
+  border-radius: 0 0 32px 32px;
+  margin-bottom: 4px;
+}
+
+.levels-shell .levels-main {
+  padding-top: 20px;
 }
 
 .levels-shell .hero.levels-hero::before,
@@ -111,16 +112,6 @@
   color: #ffe566;
   text-shadow: 0 3px 0 #e85d4a88;
   font-weight: 900;
-}
-
-.levels-shell .practice-mode-track {
-  background: #ffffffd9;
-  border: 2px solid #ffffffaa;
-  box-shadow: 0 8px 28px #4a3a8a33;
-}
-
-.levels-shell .practice-mode-hint {
-  color: #ffffffd9;
 }
 
 .levels-hero-deco {
@@ -179,14 +170,17 @@
   gap: 12px;
   flex-wrap: wrap;
   margin: 0 0 20px;
-  padding: 14px 18px;
+  padding: 16px 18px;
   border-radius: 20px;
   background: #fff;
   border: 2px dashed #c8b8f4;
   box-shadow: var(--kid-shadow);
   font-size: 14px;
+  line-height: 1.55;
   font-weight: 700;
   color: #5a5080;
+  min-height: 56px;
+  box-sizing: border-box;
 }
 
 .levels-path-intro strong {
@@ -477,7 +471,97 @@
   border-radius: 999px;
 }
 
+/* 自由出题 / 计算闯关：两个独立圆角胶囊，同高同款 */
+.practice-mode-nav {
+  margin-top: 24px;
+}
+
+.practice-mode-nav .practice-mode-track {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+  width: min(100%, 336px);
+  min-width: unset;
+  padding: 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 6px 22px rgba(105, 85, 215, 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.practice-mode-nav .practice-mode-tab {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  min-height: 42px;
+  max-height: 42px;
+  padding: 0 16px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px !important;
+  -webkit-appearance: none;
+  appearance: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.35);
+  color: #5f5a72;
+  box-shadow: none;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.practice-mode-nav .practice-mode-tab:hover {
+  color: #4d4988;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.practice-mode-nav .practice-mode-tab.is-active {
+  background: #fff !important;
+  color: #6948b8 !important;
+  box-shadow: 0 1px 5px rgba(105, 85, 215, 0.22) !important;
+}
+
+.practice-mode-nav .practice-mode-hint {
+  margin: 10px 0 0;
+  max-width: 340px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #7a7890;
+}
+
+.levels-shell .practice-mode-nav .practice-mode-hint {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.levels-shell .levels-hero .practice-mode-nav .practice-mode-track {
+  box-shadow: 0 6px 24px rgba(35, 28, 75, 0.28);
+}
+
 @media (max-width: 800px) {
+  .practice-mode-nav .practice-mode-track {
+    width: min(100%, 300px);
+    padding: 4px;
+    gap: 5px;
+  }
+
+  .practice-mode-nav .practice-mode-tab {
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
   .level-substep-block .level-group-steps {
     flex-direction: column;
     gap: 10px;
