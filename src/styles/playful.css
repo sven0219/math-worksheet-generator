@@ -16,6 +16,37 @@
   flex-shrink: 0;
 }
 
+#app.is-view-transitioning {
+  position: relative;
+  overflow: hidden;
+}
+
+.view-leaving {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.view-leaving.is-out {
+  opacity: 0;
+  transform: translate3d(var(--view-shift, 32px), 0, 0);
+}
+
+.view-entering {
+  opacity: 0;
+  transform: translate3d(var(--view-shift, -32px), 0, 0);
+}
+
+.view-entering.is-ready {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .brand-mark {
   background: linear-gradient(145deg, var(--kid-purple), #8b78ff);
   border-radius: 14px;
@@ -514,6 +545,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
+  position: relative;
   box-sizing: border-box;
   width: min(100%, 336px);
   height: 48px;
@@ -529,6 +561,25 @@
     inset 0 0 0 2px rgba(255, 255, 255, 0.82),
     0 6px 18px rgba(70, 55, 150, 0.14);
   backdrop-filter: blur(6px);
+}
+
+.practice-mode-nav .practice-mode-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: inherit;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(80, 60, 160, 0.2);
+  pointer-events: none;
+  transform: translateX(0);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.practice-mode-nav .practice-mode-segmented[data-active='levels'] .practice-mode-thumb {
+  transform: translateX(100%);
 }
 
 .practice-mode-nav button.practice-mode-tab {
@@ -556,8 +607,10 @@
   box-sizing: border-box;
   background: transparent;
   color: rgba(255, 255, 255, 0.92);
+  position: relative;
+  z-index: 1;
   box-shadow: none;
-  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+  transition: color 0.35s ease;
 }
 
 .practice-mode-nav button.practice-mode-tab:focus-visible {
@@ -571,9 +624,9 @@
 }
 
 .practice-mode-nav button.practice-mode-tab.is-active {
-  background: #fff;
+  background: transparent;
   color: #6948b8;
-  box-shadow: 0 2px 10px rgba(80, 60, 160, 0.2);
+  box-shadow: none;
 }
 
 .hero:not(.levels-hero) .practice-mode-nav .practice-mode-segmented {
@@ -614,6 +667,13 @@
     width: min(100%, 300px);
     height: 46px;
     padding: 3px;
+  }
+
+  .practice-mode-nav .practice-mode-thumb {
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
   }
 
   .practice-mode-nav button.practice-mode-tab {
@@ -661,5 +721,14 @@
 
   .levels-shell .hero-inner {
     padding: 20px 22px 35px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-mode-nav .practice-mode-thumb,
+  .view-leaving,
+  .view-entering,
+  .view-entering.is-ready {
+    transition: none;
   }
 }

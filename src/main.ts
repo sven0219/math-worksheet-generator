@@ -45,6 +45,9 @@ let customLimit = 200
 let useCustomLimit = false
 type ViewMode = 'generator' | 'levels'
 let viewMode: ViewMode = 'generator'
+const VIEW_TRANSITION_MS = 420
+let viewTransitioning = false
+let queuedRender = false
 let activeLevelId: LevelId | null = null
 let levelApplyNotice: { title: string; hint: string; criteria: string } | null = null
 const paperStyle: PaperStyle = 'plain'
@@ -122,7 +125,6 @@ function applyLevelAndGenerate(id: LevelId): void {
   useCustomLimit = applied.useCustomLimit
   customLimit = applied.customLimit
   activeLevelId = normalized
-  viewMode = 'generator'
   if (level) {
     levelApplyNotice = {
       title: level.title,
@@ -137,31 +139,96 @@ function applyLevelAndGenerate(id: LevelId): void {
   } catch (cause) {
     error = cause instanceof Error ? cause.message : '当前设置无法生成题目，请调整后重试。'
   }
-  syncLocationUrl()
+  goToView('generator', { scrollTop: true })
   updateQrImages()
-  render()
-  if (!error) {
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function finishViewTransition(snapshot: HTMLElement | null): void {
+  snapshot?.remove()
+  app.querySelectorAll('.view-entering').forEach((el) => {
+    el.classList.remove('view-entering', 'is-ready')
+    ;(el as HTMLElement).style.removeProperty('--view-shift')
+  })
+  app.classList.remove('is-view-transitioning')
+  if (!viewTransitioning) return
+  viewTransitioning = false
+  if (queuedRender) {
+    queuedRender = false
+    render()
+  }
+}
+
+function animateViewChange(previous: ViewMode, next: ViewMode): void {
+  const outgoing = app.firstElementChild as HTMLElement | null
+  if (!outgoing?.classList.contains('screen-shell')) {
+    render()
+    return
+  }
+  viewTransitioning = true
+  queuedRender = false
+  const dir = next === 'levels' ? 1 : -1
+  outgoing.classList.add('view-leaving')
+  outgoing.setAttribute('aria-hidden', 'true')
+  outgoing.style.setProperty('--view-shift', `${-32 * dir}px`)
+  outgoing.remove()
+  render(true)
+  const incoming = app.firstElementChild as HTMLElement | null
+  if (!incoming) {
+    viewTransitioning = false
+    return
+  }
+  app.classList.add('is-view-transitioning')
+  app.insertBefore(outgoing, incoming)
+  incoming.classList.add('view-entering')
+  incoming.style.setProperty('--view-shift', `${32 * dir}px`)
+  const thumbHost = incoming.querySelector('.practice-mode-segmented')
+  thumbHost?.setAttribute('data-active', previous)
+  requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      outgoing.classList.add('is-out')
+      incoming.classList.add('is-ready')
+      thumbHost?.setAttribute('data-active', next)
     })
+  })
+  const done = () => finishViewTransition(outgoing)
+  outgoing.addEventListener(
+    'transitionend',
+    (event) => {
+      if (event.target === outgoing) done()
+    },
+    { once: true },
+  )
+  window.setTimeout(done, VIEW_TRANSITION_MS + 80)
+}
+
+function goToView(next: ViewMode, options?: { scrollTop?: boolean }): void {
+  const previous = viewMode
+  viewMode = next
+  syncLocationUrl()
+  if (previous === next || prefersReducedMotion() || sharedSheet) {
+    render()
+  } else {
+    animateViewChange(previous, next)
+  }
+  if (options?.scrollTop) {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }
 }
 
 function openLevelsView(): void {
-  viewMode = 'levels'
   error = ''
-  syncLocationUrl()
-  render()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  goToView('levels', { scrollTop: true })
 }
 
 function openGeneratorHome(): void {
-  viewMode = 'generator'
   activeLevelId = null
   levelApplyNotice = null
   error = ''
-  syncLocationUrl()
-  render()
+  goToView('generator')
 }
 
 function renderLevelApplyToast(): string {
@@ -219,7 +286,11 @@ function updateQrImages(): void {
   })
 }
 
-function render(): void {
+function render(force = false): void {
+  if (viewTransitioning && !force) {
+    queuedRender = true
+    return
+  }
   if (sharedSheet) {
     const levelsUrl = `${homeUrl}?levels`
     app.innerHTML = renderSharedAnswersHtml(
