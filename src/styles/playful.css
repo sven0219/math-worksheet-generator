@@ -102,6 +102,9 @@
   display: block;
   position: absolute;
   inset: 0;
+  /* 覆盖 screen.css 装饰圆的 430×430，否则渐变只铺在左上角、白字落到浅底上看不见 */
+  width: auto;
+  height: auto;
   border-radius: inherit;
   background: linear-gradient(135deg, #7d6cf0 0%, #9b7dff 38%, #ff9f6b 100%);
   z-index: 0;
