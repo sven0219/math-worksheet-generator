@@ -34,7 +34,7 @@ export const subtractionRegroupingOptions: Array<[SubtractionRegrouping, string,
   ['with-borrow', '必须退位', '至少有个位不够减，需要向高位借 1；多数字算式里每一步减法都要退位。例：52−17、63−28。'],
 ]
 export const problemTypeSymbols: Record<ProblemType, string> = {
-  calculation: '＝', missing: '□', comparison: '＞', operator: '○', multiplication: '×',
+  calculation: '＝', missing: '( )', comparison: '＞', operator: '○', multiplication: '×',
   vertical: '↕', time: '◷', money: '¥', unit: '↔', fraction: '½', decimal: '.1', remainder: '…',
 }
 export const limitPresets = [10, 20, 50, 100, 200, 500, 999]

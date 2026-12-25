@@ -10,9 +10,11 @@ export function questionText(problem: Problem): string {
 }
 
 export function questionMarkup(problem: Problem): string {
-  const text = questionText(problem)
-  return escapeHtml(text).replaceAll('□', '<span class="question-blank" aria-label="填空"></span>')
-    .replaceAll('○', '<span class="question-blank" aria-label="填写符号"></span>')
+  const symbolQuestion = problem.type === 'comparison' || problem.type === 'operator'
+  return escapeHtml(questionText(problem)).replace(/[□○]/g, (marker) => {
+    const label = symbolQuestion || marker === '○' ? '填写符号' : '填空'
+    return `<span class="question-blank" role="img" aria-label="${label}"><span>(</span><span>)</span></span>`
+  })
 }
 
 export function verticalMarkup(problem: Problem): string {
@@ -29,7 +31,7 @@ export function answerMarkup(problem: Problem): string {
   if (!problem.question) {
     return `${escapeHtml(problem.text)} <span class="shared-result">= <strong>${escapeHtml(problem.answer)}</strong></span>`
   }
-  return `<span>${escapeHtml(problem.question)}</span> <span class="shared-result">填 <strong>${escapeHtml(problem.answer)}</strong></span>${problem.solution ? `<small class="shared-solution">${escapeHtml(problem.solution)}</small>` : ''}`
+  return `<span>${questionMarkup(problem)}</span> <span class="shared-result">填 <strong>${escapeHtml(problem.answer)}</strong></span>${problem.solution ? `<small class="shared-solution">${escapeHtml(problem.solution)}</small>` : ''}`
 }
 
 export function worksheetColumnCount(problems: Problem[], _operands: number, _limit: number): number {

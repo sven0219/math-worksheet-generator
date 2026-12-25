@@ -104,9 +104,9 @@ export function printPage(
   </section>`
 }
 
-/** 50 题多份打印时，每两张答案 A4 各放一份；100 题仍是一份一页。 */
+/** 50 题模式可合印两份答案；60 或 100 题模式每份答案单独一页。 */
 export function answerCopiesPerPage(count: number): number {
-  return count === 50 ? 2 : 1 // 60 题与 100 题答案页各占一张 A4
+  return count === 50 ? 2 : 1
 }
 
 export function answerPageCount(copies: number, count: number): number {
@@ -120,7 +120,7 @@ function answerColumnsMarkup(worksheet: Worksheet, count: number): string {
     worksheet.problems.slice(column * rows, column * rows + rows))
   return `<div class="answer-columns" style="--answer-columns:${columnCount};--answer-rows:${rows}">${columns.map((column, columnIndex) =>
     `<div class="answer-column">${column.map((problem, index) =>
-      `<div class="answer-row"><span>${columnIndex * 25 + index + 1}.</span><strong>${escapeHtml(problem.answer)}</strong></div>`
+      `<div class="answer-row"><span>${columnIndex * rows + index + 1}.</span><strong>${escapeHtml(problem.answer)}</strong></div>`
     ).join('')}</div>`).join('')}</div>`
 }
 

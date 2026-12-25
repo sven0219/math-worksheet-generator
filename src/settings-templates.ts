@@ -1,5 +1,7 @@
 import { problemTypeOptions, type AppSettings } from './advanced-generator'
+import { isPureVertical } from './app-settings'
 import type { OperandCount } from './generator'
+import { answerCopiesPerPage, questionsPerPage } from './print-templates'
 import {
   additionRegroupingOptions,
   limitPresets,
@@ -39,6 +41,13 @@ export function problemTypePicker(settings: AppSettings): string {
 
 function renderAdvancedSettings(state: SettingsViewState): string {
   const { settings, customLimit, useCustomLimit, includeAnswers, copies } = state
+  const verticalOnly = isPureVertical(settings.problemTypes)
+  const pageCountOptions = verticalOnly ? '' : `<fieldset><legend>每页题量</legend><div class="choice-row compact-choices">${([50, 60] as const).map((n) =>
+    choice('count', n, `每页 ${n} 题`, questionsPerPage(settings.count) === n)).join('')}</div></fieldset>`
+  const pageCountHint = verticalOnly ? '纯竖式固定每页 50 题' : `每页 ${questionsPerPage(settings.count)} 题排版`
+  const answerHint = answerCopiesPerPage(settings.count) === 2
+    ? '多份打印时两份答案合印一张 A4，省纸。也可扫码核对'
+    : '每份答案单独打印一张 A4，也可扫码核对'
   const basics = `
     <div class="control-card"><div class="card-title"><span class="title-icon lavender">A1</span><div><h3>数字到哪里？</h3><p>口算、填空、竖式等的基础数字上限</p></div></div><fieldset><legend>数字范围</legend><div class="choice-row range-options">${limitPresets.map((n) => choice('limit', n, `${n} 以内`, !useCustomLimit && settings.limit === n)).join('')}${choice('limit', 'custom', '自定义', useCustomLimit)}</div><label class="custom-range">自定义上限（2～999）<input type="number" name="customLimit" min="2" max="999" step="1" value="${customLimit}" inputmode="numeric"></label></fieldset><p class="preset-hint">用于口算、填空、比较、填运算符、竖式、有余数除法和小数；口诀、时间、人民币、单位和分数使用各自专项范围。勾选「九九口诀」时默认 2～9 全表，无需再选口诀段。</p></div>
     <div class="control-card"><div class="card-title"><span class="title-icon mint">A2</span><div><h3>做什么运算？</h3><p>用于口算、填空和竖式</p></div></div><fieldset><legend>运算方式（可多选）</legend><div class="choice-row operations">${operationSymbols.map((operator) =>
@@ -49,9 +58,8 @@ function renderAdvancedSettings(state: SettingsViewState): string {
         choice('subtractionRegrouping', mode, label, settings.subtractionRegrouping === mode, hint)).join('')}</div></fieldset>` : ''}
       ${settings.operations.includes('+') || settings.operations.includes('−') ? '<p class="regrouping-hint">多数字题中的每一步都会遵守所选规则。</p>' : ''}
       <fieldset><legend>每道口算题几个数字？</legend><div class="choice-row">${([2, 3, 4] as OperandCount[]).map((n) => choice('operands', n, `${n} 个`, settings.operands === n)).join('')}</div></fieldset></div>
-    <div class="control-card"><div class="card-title"><span class="title-icon peach">D1</span><div><h3>打印几份？</h3><p>每份 1 张 A4，题目互不相同</p></div></div><fieldset><legend>每页题量</legend><div class="choice-row compact-choices">${([50, 60] as const).map((n) =>
-      choice('count', n, `每页 ${n} 题`, settings.count === n || (settings.count === 100 && n === 50))).join('')}</div></fieldset><label class="custom-range">打印份数<input type="number" name="copies" min="1" max="10" step="1" value="${copies}" inputmode="numeric"></label><p class="copies-hint">每页 ${settings.count === 100 ? 50 : settings.count} 题排版，最多 10 份。</p></div>
-    <label class="answer-toggle"><input type="checkbox" name="answers" ${includeAnswers ? 'checked' : ''}><span><b>附上答案页</b><small>多份打印时两份答案合印一张 A4，省纸。也可扫码核对</small></span></label>`
+    <div class="control-card"><div class="card-title"><span class="title-icon peach">D1</span><div><h3>打印几份？</h3><p>每份 1 张 A4，题目互不相同</p></div></div>${pageCountOptions}<label class="custom-range">打印份数<input type="number" name="copies" min="1" max="10" step="1" value="${copies}" inputmode="numeric"></label><p class="copies-hint">${pageCountHint}，最多 10 份。</p></div>
+    <label class="answer-toggle"><input type="checkbox" name="answers" ${includeAnswers ? 'checked' : ''}><span><b>附上答案页</b><small>${answerHint}</small></span></label>`
   return `${problemTypePicker(settings)}<div class="settings-panel active" role="region" aria-label="出题与打印设置">${basics}</div>`
 }
 

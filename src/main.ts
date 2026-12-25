@@ -1,5 +1,6 @@
 import './style.css'
 import { problemTypeOptions, allMultiplicationTables, type AppSettings } from './advanced-generator'
+import { isPureVertical } from './app-settings'
 import { decodeSheet } from './worksheet-link'
 import { escapeHtml } from './problem-view'
 import {
@@ -32,7 +33,7 @@ import { levelIdFromButton, renderLevelsHtml } from './levels-view'
 import { renderPracticeModeNav } from './practice-mode-nav'
 
 let settings: AppSettings = {
-  count: 50,
+  count: 60,
   limit: 20,
   operations: ['+', '−'],
   operands: 2,
@@ -41,6 +42,7 @@ let settings: AppSettings = {
   problemTypes: ['calculation'],
   multiplicationTables: [...allMultiplicationTables],
 }
+let selectedPageCount = settings.count
 let customLimit = 200
 let useCustomLimit = false
 type ViewMode = 'generator' | 'levels'
@@ -121,6 +123,7 @@ function applyLevelAndGenerate(id: LevelId): void {
   const level = getLearningLevel(normalized)
   const applied = applyLearningLevel(normalized)
   settings = applied.settings
+  selectedPageCount = settings.count
   copies = applied.copies
   useCustomLimit = applied.useCustomLimit
   customLimit = applied.customLimit
@@ -410,6 +413,7 @@ app.addEventListener('change', (event) => {
     try {
       const generated = makeWorksheets(updated, copies)
       settings = updated
+      if (input.name === 'count') selectedPageCount = settings.count
       worksheets = generated
       generatedOn = formatWorksheetDate(new Date())
     } catch (cause) {
@@ -440,8 +444,9 @@ app.addEventListener('click', (event) => {
       render()
       return
     }
-    const updated = {
+    const updated: AppSettings = {
       ...settings,
+      count: isPureVertical(toggled) ? 50 : selectedPageCount,
       problemTypes: toggled,
       multiplicationTables: toggled.includes('multiplication')
         ? [...allMultiplicationTables]

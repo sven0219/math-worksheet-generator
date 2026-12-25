@@ -75,6 +75,30 @@ test('multi-copy 50-question answers bundle two copies per answer A4', () => {
   assert(html.includes('第 3 份'))
 })
 
+test('60-question answers follow the worksheet numbering on one answer page per copy', () => {
+  const settings = {
+    count: 60, limit: 100, operands: 2, operations: ['+'], problemTypes: ['calculation'],
+    multiplicationTables: [2], additionRegrouping: 'any', subtractionRegrouping: 'any',
+  }
+  const worksheet = {
+    repeated: 0,
+    problems: Array.from({ length: 60 }, (_, index) => ({
+      text: `${index} + 1`, answer: index + 1, type: 'calculation',
+    })),
+  }
+  const ctx = {
+    settings, paperStyle: 'plain', copies: 2, qrImages: [], sheetUrlForCopy: () => '#',
+    siteHost: 'example.test', generatedOn: '2026-11-30',
+  }
+  const html = printTemplates.answerPagesForWorksheets(ctx, [worksheet, worksheet])
+  assert.equal((html.match(/class="paper answer-page"/g) ?? []).length, 2)
+  const expected = worksheet.problems.map((_, index) => index + 1)
+  assert.deepEqual(
+    Array.from(html.matchAll(/class="answer-row"><span>(\d+)\./g), (match) => Number(match[1])),
+    [...expected, ...expected],
+  )
+})
+
 test('each paper style renders the expected page pattern', () => {
   const base = { count: 50, limit: 20, operands: 2, operations: ['+'], problemTypes: ['calculation'], multiplicationTables: [2] }
   const worksheet = { repeated: 0, problems: [{ text: '1 + 1', answer: 2, type: 'calculation' }] }
