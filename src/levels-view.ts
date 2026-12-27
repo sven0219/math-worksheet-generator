@@ -6,7 +6,7 @@ import {
   type LearningLevel,
   type LevelId,
 } from './learning-levels'
-import { renderPracticeModeNav } from './practice-mode-nav'
+import { renderPracticeHeader, renderPracticeModeNav } from './practice-mode-nav'
 
 const stepMarkers = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩']
 
@@ -111,7 +111,7 @@ export function renderLevelsHtml(): string {
         <span class="levels-hero-star levels-hero-star--2">✦</span>
       </div>
       <div class="hero-inner">
-        <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><span>小小数学家 <small>Math Club</small></span></div>
+        ${renderPracticeHeader()}
         <div class="hero-copy levels-hero-copy">
           <span class="eyebrow">🏁 口算冒险开始啦</span>
           <h1>计算<strong>闯关</strong></h1>

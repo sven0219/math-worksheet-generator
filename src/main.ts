@@ -30,7 +30,8 @@ import {
   type LevelId,
 } from './learning-levels'
 import { levelIdFromButton, renderLevelsHtml } from './levels-view'
-import { renderPracticeModeNav } from './practice-mode-nav'
+import { renderPracticeHeader, renderPracticeModeNav } from './practice-mode-nav'
+import { claimLatestUpdateNotice, renderChangelogHtml, renderLatestUpdateNotice } from './changelog-view'
 
 let settings: AppSettings = {
   count: 60,
@@ -62,19 +63,21 @@ function formatWorksheetDate(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
+const initialSearch = new URLSearchParams(window.location.search)
+const initialChangelogPage = initialSearch.has('changelog')
 let generatedOn = formatWorksheetDate(new Date())
-let worksheets: SheetCopy[] = makeWorksheets(settings, copies)
+let worksheets: SheetCopy[] = initialChangelogPage ? [] : makeWorksheets(settings, copies)
 let error = ''
 const homeUrl = new URL('.', window.location.href).href
 const siteBase = resolveSiteBase(homeUrl)
 const isLocalDev = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-const initialSearch = new URLSearchParams(window.location.search)
-const sharedSheet = decodeSheet(initialSearch.get('sheet'))
+const sharedSheet = initialChangelogPage ? null : decodeSheet(initialSearch.get('sheet'))
 const initialLevelParam = initialSearch.get('level')
 const initialLevelsPage = initialSearch.has('levels')
 let qrImages: string[] = []
 let qrVersion = 0
-if (new URLSearchParams(window.location.search).has('sheet') && !sharedSheet) {
+let latestUpdateVisible: boolean | undefined
+if (!initialChangelogPage && initialSearch.has('sheet') && !sharedSheet) {
   error = '这个答案链接无效或已损坏。请重新扫描试卷上的二维码。'
 }
 
@@ -89,6 +92,19 @@ function renderPrintTallyBanner(): string {
       ? '<span class="print-tally-pending">…</span>'
       : `<strong>${sitePrintStats.total}</strong>`
   return `<div class="print-tally-banner" role="status" aria-live="polite"><div class="print-tally-banner-inner"><span class="print-tally-icon" aria-hidden="true">📋</span><span class="print-tally-text">上线至今已打印 ${count} 份试卷</span></div></div>`
+}
+
+function shouldShowLatestUpdate(): boolean {
+  if (activeLevelId || initialSearch.has('sheet')) return false
+  if (latestUpdateVisible === undefined) {
+    try {
+      latestUpdateVisible = claimLatestUpdateNotice(window.localStorage, new URL(homeUrl).pathname)
+    } catch (cause) {
+      console.warn('无法记住更新提醒的显示状态；仍可从页头打开更新日志。', cause)
+      latestUpdateVisible = false
+    }
+  }
+  return latestUpdateVisible
 }
 
 function settingsViewState() {
@@ -321,11 +337,12 @@ function render(force = false): void {
   const ctx = printContext()
   const previewTitle = ctx.levelHeading ? escapeHtml(ctx.levelHeading) : '你的专属练习卷'
   app.innerHTML = `<div class="screen-shell">
-    <header class="hero"><div class="hero-inner"><div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><span>小小数学家 <small>Math Club</small></span></div>
+    <header class="hero"><div class="hero-inner">${renderPracticeHeader()}
       <div class="hero-copy"><span class="eyebrow">✦ 每天练一点，进步看得见</span><h1>让数学练习，<br><em>变得有趣一点！</em></h1><p>选好题目，打印一份清爽白纸练习卷。<br>今天也要为自己鼓掌呀！</p></div>
       <div class="hero-doodle" aria-hidden="true"><div class="doodle-sun">✳</div><div class="doodle-card"><span>8 + 5 = ?</span><b>我会算！</b></div><span class="doodle-star">✦</span><span class="doodle-plus">＋</span></div>
       ${renderPracticeModeNav('generator')}
     </div></header>
+    ${shouldShowLatestUpdate() ? renderLatestUpdateNotice() : ''}
     <div class="level-apply-wrap">${renderLevelApplyToast()}</div>
     ${renderPrintTallyBanner()}
     <main class="workspace">${renderLevelBanner()}<div class="workspace-heading"><div><span class="section-eyebrow">LET'S GET STARTED</span><h2>制作你的练习卷 <span aria-hidden="true">✏️</span></h2></div><p>简单几步，就能开始今天的数学冒险！</p></div>
@@ -490,6 +507,12 @@ app.addEventListener('click', (event) => {
   }
   const button = (event.target as Element).closest<HTMLButtonElement>('[data-action]')
   if (!button) return
+  if (button.dataset.action === 'dismiss-latest-update') {
+    latestUpdateVisible = false
+    render()
+    app.querySelector<HTMLAnchorElement>('.hero-top .changelog-link')?.focus({ preventScroll: true })
+    return
+  }
   if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) {
     void reportSitePrint(copies).then((stats) => {
       sitePrintStats = stats
@@ -513,7 +536,10 @@ app.addEventListener('click', (event) => {
   }
 })
 
-if (!sharedSheet) {
+if (initialChangelogPage) {
+  document.title = '更新日志 · 小小数学家'
+  app.innerHTML = renderChangelogHtml(homeUrl)
+} else if (!sharedSheet) {
   void fetchSitePrintStats().then((stats) => {
     sitePrintStats = stats
     render()

@@ -110,6 +110,118 @@
   box-shadow: var(--kid-shadow);
 }
 
+.changelog-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1.5px solid #ded3f4;
+  border-radius: 12px;
+  color: #514195;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.changelog-link:hover {
+  background: #f4efff;
+}
+
+.changelog-link:focus-visible {
+  outline: 3px solid #514195;
+  outline-offset: 2px;
+}
+
+.changelog-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 48px) 20px 64px;
+  line-height: 1.75;
+}
+
+.changelog-page h1 {
+  margin: 16px 0;
+  color: #2c3155;
+  font-size: clamp(28px, 6vw, 42px);
+}
+
+.changelog-intro {
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid #ebe2f8;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--kid-shadow);
+}
+
+.changelog-intro h2,
+.changelog-entry h2 {
+  margin: 0 0 8px;
+  color: #514195;
+  font-size: 18px;
+}
+
+.changelog-intro p:last-child,
+.changelog-entry ul {
+  margin: 0;
+}
+
+.changelog-entry {
+  padding: 20px 0;
+  border-bottom: 1px solid #ebe2f8;
+}
+
+.changelog-entry ul {
+  padding-inline-start: 1.35em;
+}
+
+.latest-update-notice {
+  width: calc(100% - 40px);
+  max-width: 1224px;
+  margin: 16px auto 0;
+  padding: 10px 16px;
+  border: 1px solid #ded3f4;
+  border-radius: 16px;
+  background: #f8f4ff;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.latest-update-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.latest-update-heading h2 {
+  margin: 0;
+  color: #514195;
+  font-size: 16px;
+}
+
+.latest-update-heading time {
+  margin-inline-start: 4px;
+  color: #5e5a7a;
+  font-size: 12px;
+}
+
+.latest-update-notice ul {
+  margin: 4px 0 0;
+  padding-inline-start: 1.35em;
+}
+
+.latest-update-details {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+  color: #514195;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
 /* —— 闯关冒险页 —— */
 .levels-shell {
   background:

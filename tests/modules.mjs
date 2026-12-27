@@ -7,6 +7,7 @@ import ts from 'typescript'
 const sources = [
   'generator.ts',
   'app-settings.ts',
+  'changelog-view.ts',
   'ui-constants.ts',
   'problems/utils.ts',
   'problems/specialty-generators.ts',
@@ -36,6 +37,7 @@ for (const relative of sources) {
 
 export const generator = await import(pathToFileURL(join(directory, 'generator.mjs')))
 export const advanced = await import(pathToFileURL(join(directory, 'advanced-generator.mjs')))
+export const changelogView = await import(pathToFileURL(join(directory, 'changelog-view.mjs')))
 export const links = await import(pathToFileURL(join(directory, 'worksheet-link.mjs')))
 export const learningLevels = await import(pathToFileURL(join(directory, 'learning-levels.mjs')))
 export const view = await import(pathToFileURL(join(directory, 'problem-view.mjs')))

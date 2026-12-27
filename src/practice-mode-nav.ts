@@ -1,5 +1,12 @@
 export type PracticeMode = 'generator' | 'levels'
 
+export function renderPracticeHeader(): string {
+  return `<div class="hero-top">
+    <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><span>小小数学家 <small>Math Club</small></span></div>
+    <a class="changelog-link" href="?changelog">更新日志</a>
+  </div>`
+}
+
 export function renderPracticeModeNav(active: PracticeMode): string {
   const genActive = active === 'generator'
   const levelsActive = active === 'levels'

@@ -6,6 +6,8 @@
 
 题型测试覆盖 12 类题的答案、范围和换算、缺项与竖式填空的唯一性、填运算符歧义、进退位、混合比例、重复计数、v1～v5 链接和损坏链接；`tests/fixtures/golden-worksheets.json` 固定两条种子回归；`print-templates.test.mjs` 检查打印页题量与转义。`tests/modules.mjs` 会编译 `src/problems/` 与相关 TypeScript 模块供 Node 测试使用。打印回归应分别检查纯竖式的五列十行及混合卷的三列版式，覆盖八种底纹、50/60/100 题及答案开关，在桌面与手机视口均须验证。
 
+公开更新日志由 `src/changelog-view.ts` 维护。参照 `worklogs/` 按日期倒序整理用户可感知的变化，不直接发布开发记录。首页提示使用最新一组的日期与摘要判断是否有新内容；同日补充也会重新提示，不需要单独维护版本号。
+
 首次使用时安装 [Gitleaks](https://github.com/gitleaks/gitleaks)（例如 macOS 上运行 `brew install gitleaks`），确认 `gitleaks version` 可运行。
 
 ## 全站「已打印 xx 份」计数（Cloudflare Worker + D1）
