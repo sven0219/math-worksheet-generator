@@ -13,15 +13,16 @@ test('the changelog introduces the site before its dated history and links back 
   assert(intro >= 0 && intro < entries[0].index)
 })
 
-test('the latest update notice uses the first changelog entry and links to the full history', () => {
+test('the latest update dialog uses the first changelog entry and links to the full history', () => {
   const history = changelogView.renderChangelogHtml('https://example.test/fork/')
   const [, latestDate, latestItems] = /<time datetime="([^"]+)">[^<]+<\/time><\/h2>\s*(<ul>.*?<\/ul>)/.exec(history)
-  const notice = changelogView.renderLatestUpdateNotice()
-  assert(notice.includes(`<time datetime="${latestDate}">${latestDate}</time>`))
-  assert(notice.includes(latestItems))
-  assert.equal((notice.match(/<time /g) ?? []).length, 1)
-  assert.match(notice, /href="\?changelog"/)
-  assert.match(notice, /aria-label="关闭本次更新"/)
+  const dialog = changelogView.renderLatestUpdateDialog()
+  assert.match(dialog, /^<dialog\b[^>]*aria-labelledby="latest-update-title"/)
+  assert(dialog.includes(`<time datetime="${latestDate}">${latestDate}</time>`))
+  assert(dialog.includes(latestItems))
+  assert.equal((dialog.match(/<time /g) ?? []).length, 1)
+  assert.match(dialog, /href="\?changelog"/)
+  assert.match(dialog, /<form method="dialog"><button[^>]*aria-label="关闭本次更新"/)
 })
 
 test('each fork claims the notice once and a same-day update can claim it again', () => {

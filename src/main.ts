@@ -31,7 +31,7 @@ import {
 } from './learning-levels'
 import { levelIdFromButton, renderLevelsHtml } from './levels-view'
 import { renderPracticeHeader, renderPracticeModeNav } from './practice-mode-nav'
-import { claimLatestUpdateNotice, renderChangelogHtml, renderLatestUpdateNotice } from './changelog-view'
+import { claimLatestUpdateNotice, renderChangelogHtml, renderLatestUpdateDialog } from './changelog-view'
 
 let settings: AppSettings = {
   count: 60,
@@ -76,7 +76,7 @@ const initialLevelParam = initialSearch.get('level')
 const initialLevelsPage = initialSearch.has('levels')
 let qrImages: string[] = []
 let qrVersion = 0
-let latestUpdateVisible: boolean | undefined
+let latestUpdateChecked = false
 if (!initialChangelogPage && initialSearch.has('sheet') && !sharedSheet) {
   error = '这个答案链接无效或已损坏。请重新扫描试卷上的二维码。'
 }
@@ -94,17 +94,26 @@ function renderPrintTallyBanner(): string {
   return `<div class="print-tally-banner" role="status" aria-live="polite"><div class="print-tally-banner-inner"><span class="print-tally-icon" aria-hidden="true">📋</span><span class="print-tally-text">上线至今已打印 ${count} 份试卷</span></div></div>`
 }
 
-function shouldShowLatestUpdate(): boolean {
-  if (activeLevelId || initialSearch.has('sheet')) return false
-  if (latestUpdateVisible === undefined) {
-    try {
-      latestUpdateVisible = claimLatestUpdateNotice(window.localStorage, new URL(homeUrl).pathname)
-    } catch (cause) {
-      console.warn('无法记住更新提醒的显示状态；仍可从页头打开更新日志。', cause)
-      latestUpdateVisible = false
-    }
+function showLatestUpdate(): void {
+  if (latestUpdateChecked || activeLevelId || initialSearch.has('sheet')) return
+  latestUpdateChecked = true
+  if (typeof HTMLDialogElement === 'undefined' || typeof HTMLDialogElement.prototype.showModal !== 'function') return
+  try {
+    if (!claimLatestUpdateNotice(window.localStorage, new URL(homeUrl).pathname)) return
+  } catch (cause) {
+    console.warn('无法记住更新提醒的显示状态；仍可从页头打开更新日志。', cause)
+    return
   }
-  return latestUpdateVisible
+  const template = document.createElement('template')
+  template.innerHTML = renderLatestUpdateDialog()
+  const dialog = template.content.querySelector('dialog')!
+  // Keep the dialog alive when QR images or settings rerender the app.
+  document.body.append(dialog)
+  dialog.addEventListener('close', () => {
+    dialog.remove()
+    app.querySelector<HTMLAnchorElement>('.hero-top .changelog-link')?.focus({ preventScroll: true })
+  }, { once: true })
+  dialog.showModal()
 }
 
 function settingsViewState() {
@@ -342,7 +351,6 @@ function render(force = false): void {
       <div class="hero-doodle" aria-hidden="true"><div class="doodle-sun">✳</div><div class="doodle-card"><span>8 + 5 = ?</span><b>我会算！</b></div><span class="doodle-star">✦</span><span class="doodle-plus">＋</span></div>
       ${renderPracticeModeNav('generator')}
     </div></header>
-    ${shouldShowLatestUpdate() ? renderLatestUpdateNotice() : ''}
     <div class="level-apply-wrap">${renderLevelApplyToast()}</div>
     ${renderPrintTallyBanner()}
     <main class="workspace">${renderLevelBanner()}<div class="workspace-heading"><div><span class="section-eyebrow">LET'S GET STARTED</span><h2>制作你的练习卷 <span aria-hidden="true">✏️</span></h2></div><p>简单几步，就能开始今天的数学冒险！</p></div>
@@ -364,6 +372,7 @@ function render(force = false): void {
   const paperScroll = app.querySelector<HTMLElement>('.paper-scroll')
   if (paperScroll) paperScroll.scrollTop = scrollTop
   if (focusSelector) app.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true })
+  showLatestUpdate()
 }
 
 app.addEventListener('change', (event) => {
@@ -507,12 +516,6 @@ app.addEventListener('click', (event) => {
   }
   const button = (event.target as Element).closest<HTMLButtonElement>('[data-action]')
   if (!button) return
-  if (button.dataset.action === 'dismiss-latest-update') {
-    latestUpdateVisible = false
-    render()
-    app.querySelector<HTMLAnchorElement>('.hero-top .changelog-link')?.focus({ preventScroll: true })
-    return
-  }
   if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) {
     void reportSitePrint(copies).then((stats) => {
       sitePrintStats = stats

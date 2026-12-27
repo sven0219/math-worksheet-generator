@@ -5,7 +5,7 @@ const updates = [
     date: '2026-12-27',
     changes: [
       '竖式计算改为竖式填空，支持加减乘除，优先留两个空且答案唯一。',
-      '新增更新日志页；首页首次访问或有新内容时，会提示一次本次更新。',
+      '新增更新日志页；首页首次访问或有新内容时，会居中弹出一次「本次更新」。',
       '试卷和参考答案页左侧留出 25 毫米装订边，答题空间不变。',
     ],
   },
@@ -69,16 +69,16 @@ function renderUpdateItems(changes: string[]): string {
   return `<ul>${changes.map((change) => `<li>${escapeHtml(change)}</li>`).join('')}</ul>`
 }
 
-export function renderLatestUpdateNotice(): string {
+export function renderLatestUpdateDialog(): string {
   const { date, changes } = latestUpdate
-  return `<aside class="latest-update-notice" aria-labelledby="latest-update-title">
+  return `<dialog class="latest-update-dialog" aria-labelledby="latest-update-title">
     <div class="latest-update-heading">
       <h2 id="latest-update-title">本次更新 <time datetime="${date}">${date}</time></h2>
-      <button type="button" class="changelog-link" data-action="dismiss-latest-update" aria-label="关闭本次更新">关闭</button>
+      <form method="dialog"><button type="submit" class="changelog-link" autofocus aria-label="关闭本次更新">关闭</button></form>
     </div>
     ${renderUpdateItems(changes)}
     <a class="latest-update-details" href="?changelog">查看完整更新日志 <span aria-hidden="true">→</span></a>
-  </aside>`
+  </dialog>`
 }
 
 export function renderChangelogHtml(homeUrl: string): string {

@@ -176,16 +176,27 @@
   padding-inline-start: 1.35em;
 }
 
-.latest-update-notice {
-  width: calc(100% - 40px);
-  max-width: 1224px;
-  margin: 16px auto 0;
-  padding: 10px 16px;
+.latest-update-dialog {
+  position: fixed;
+  inset: 0;
+  width: calc(100% - 32px);
+  max-width: 540px;
+  height: fit-content;
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: clamp(14px, 4vw, 24px);
+  overflow: auto;
   border: 1px solid #ded3f4;
   border-radius: 16px;
+  box-shadow: var(--kid-shadow);
+  color: inherit;
   background: #f8f4ff;
   font-size: 14px;
   line-height: 1.65;
+}
+
+.latest-update-dialog::backdrop {
+  background: #29234380;
 }
 
 .latest-update-heading {
@@ -207,7 +218,7 @@
   font-size: 12px;
 }
 
-.latest-update-notice ul {
+.latest-update-dialog ul {
   margin: 4px 0 0;
   padding-inline-start: 1.35em;
 }
