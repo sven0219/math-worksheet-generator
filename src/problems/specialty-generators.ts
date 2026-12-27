@@ -1,6 +1,7 @@
 import {
   generateCalculationProblem,
   type Expression,
+  type Operation,
   type Problem,
 } from '../generator'
 import type { AppSettings } from '../app-settings'
@@ -111,18 +112,76 @@ export function multiplication(settings: AppSettings, random: () => number): Pro
   return { type: 'multiplication', text: question, question, answer: factor, solution: `${table} × ${factor} = ${product}` }
 }
 
-export function vertical(settings: AppSettings, random: () => number): Problem {
-  const verticalSettings: AppSettings = { ...settings, operands: 2 }
-  const base = generateCalculationProblem(verticalSettings, random)
+function verticalBase(settings: AppSettings, random: () => number) {
+  const base = generateCalculationProblem({ ...settings, operands: 2 }, random)
   const node = base.expression
   if (!node || node.kind !== 'operation') throw new Error('竖式表达式无效。')
-  const top = node.left.value
-  const bottom = node.right.value
-  const operator = node.operator
   return {
-    type: 'vertical', text: `竖式 ${base.text}`, question: `竖式 ${base.text}`,
-    answer: base.answer, solution: `${base.text} = ${base.answer}`,
-    vertical: { top, bottom, operator },
+    text: base.text, result: node.value,
+    vertical: { top: node.left.value, bottom: node.right.value, operator: node.operator },
+  }
+}
+
+export function verticalV4(settings: AppSettings, random: () => number): Problem {
+  const { text, result, vertical } = verticalBase(settings, random)
+  return {
+    type: 'vertical', text: `竖式 ${text}`, question: `竖式 ${text}`,
+    answer: result, solution: `${text} = ${result}`, vertical,
+  }
+}
+
+interface DigitPosition {
+  field: number
+  index: number
+  place: number
+  digit: number
+  minimum: number
+}
+
+function hasUniqueCompletion(operator: Operation, values: number[], blanks: DigitPosition[]): boolean {
+  const candidate = [...values]
+  let solutions = 0
+  const search = (index: number): boolean => {
+    if (index === blanks.length) {
+      // Uniqueness must follow from the printed digits, not the generator settings.
+      if (apply(operator, candidate[0], candidate[1]) === candidate[2]) solutions++
+      return solutions > 1
+    }
+    const { field, place, digit, minimum } = blanks[index]
+    const current = candidate[field]
+    for (let replacement = minimum; replacement <= 9; replacement++) {
+      candidate[field] = current + (replacement - digit) * place
+      if (search(index + 1)) return true
+    }
+    candidate[field] = current
+    return false
+  }
+  return !search(0) && solutions === 1
+}
+
+export function vertical(settings: AppSettings, random: () => number): Problem {
+  const { text, result, vertical } = verticalBase(settings, random)
+  const { operator } = vertical
+  const values = [vertical.top, vertical.bottom, result]
+  const digits = values.map((value) => [...String(value)])
+  // Long division reads quotient first, then divisor and dividend from left to right.
+  const order = operator === '÷' ? [2, 1, 0] : [0, 1, 2]
+  const positions: DigitPosition[] = order.flatMap((field) => digits[field].map((digit, index) => ({
+    field, index, digit: Number(digit), place: 10 ** (digits[field].length - index - 1),
+    minimum: index === 0 && digits[field].length > 1 ? 1 : 0,
+  })))
+  const pairs = positions.flatMap((first, index) => positions.slice(index + 1).map((second) => [first, second]))
+    .filter((pair) => hasUniqueCompletion(operator, values, pair))
+  // If no pair works, at least one result digit can always be hidden on its own.
+  const blanks = pick(pairs.length ? pairs : positions.map((position) => [position])
+    .filter((single) => hasUniqueCompletion(operator, values, single)), random)
+  for (const { field, index } of blanks) digits[field][index] = '□'
+  const [top, bottom, maskedResult] = digits.map((value) => value.join(''))
+  const question = `${top} ${operator} ${bottom} = ${maskedResult}`
+  return {
+    type: 'vertical', text: question, question, solution: `${text} = ${result}`,
+    answer: blanks.map(({ digit }) => digit).join('、'),
+    vertical: { ...vertical, fill: { top, bottom, result: maskedResult } },
   }
 }
 

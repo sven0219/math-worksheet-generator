@@ -16,6 +16,7 @@ const sources = [
   'learning-levels.ts',
   'problem-view.ts',
   'print-templates.ts',
+  'shared-answers-view.ts',
 ]
 
 const directory = await mkdtemp(join(tmpdir(), 'math-worksheet-tests-'))
@@ -39,4 +40,5 @@ export const links = await import(pathToFileURL(join(directory, 'worksheet-link.
 export const learningLevels = await import(pathToFileURL(join(directory, 'learning-levels.mjs')))
 export const view = await import(pathToFileURL(join(directory, 'problem-view.mjs')))
 export const printTemplates = await import(pathToFileURL(join(directory, 'print-templates.mjs')))
+export const sharedAnswersView = await import(pathToFileURL(join(directory, 'shared-answers-view.mjs')))
 await rm(directory, { recursive: true, force: true })

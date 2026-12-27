@@ -26,7 +26,12 @@ export interface Problem {
   type?: ProblemType
   question?: string
   solution?: string
-  vertical?: { top: number; bottom: number; operator: Operation }
+  vertical?: {
+    top: number
+    bottom: number
+    operator: Operation
+    fill?: { top: string; bottom: string; result: string }
+  }
 }
 
 export interface Worksheet {

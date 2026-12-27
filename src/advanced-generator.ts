@@ -11,6 +11,7 @@ import {
   operatorProblem,
   remainderProblem,
   vertical,
+  verticalV4,
 } from './problems/specialty-generators'
 import {
   decimalProblem,
@@ -24,22 +25,22 @@ import { specialtyOperations, randomInt } from './problems/utils'
 export type { AppSettings } from './app-settings'
 import type { AppSettings } from './app-settings'
 
-// Order is part of the v4 QR format. Append new types; never reorder these entries.
+// Order is part of the versioned QR format. Append new types; never reorder these entries.
 export const problemTypeOptions: Array<[ProblemType, string]> = [
   ['calculation', '口算'], ['missing', '填空题'], ['comparison', '比较大小'],
-  ['operator', '填运算符'], ['multiplication', '九九口诀'], ['vertical', '竖式计算'],
+  ['operator', '填运算符'], ['multiplication', '九九口诀'], ['vertical', '竖式填空'],
   ['time', '时间'], ['money', '人民币'], ['unit', '单位换算'],
   ['fraction', '同分母分数'], ['decimal', '一位小数'], ['remainder', '有余数除法'],
 ]
 export const allMultiplicationTables = [2, 3, 4, 5, 6, 7, 8, 9]
 
-function makeProblem(type: ProblemType, settings: AppSettings, random: () => number): Problem | null {
+function makeProblem(type: ProblemType, settings: AppSettings, random: () => number, makeVertical: typeof vertical): Problem | null {
   if (type === 'calculation') return calculation(settings, random)
   if (type === 'missing') return missing(settings, random)
   if (type === 'comparison') return comparison(settings, random)
   if (type === 'operator') return operatorProblem(settings, random)
   if (type === 'multiplication') return multiplication(settings, random)
-  if (type === 'vertical') return vertical(settings, random)
+  if (type === 'vertical') return makeVertical(settings, random)
   if (type === 'remainder') return remainderProblem(settings, random)
   if (type === 'time') return timeProblem(settings, random)
   if (type === 'money') return moneyProblem(settings, random)
@@ -59,7 +60,15 @@ function keyFor(problem: Problem): string {
 }
 
 export function generateMixedWorksheet(settings: AppSettings, random: () => number = Math.random): Worksheet {
-  // v4 sheets and the settings UI share this 2–999 cap; legacy decoders in worksheet-link still accept larger v1–v3 limits.
+  return generateMixed(settings, random, vertical)
+}
+
+export function generateMixedWorksheetV4(settings: AppSettings, random: () => number): Worksheet {
+  return generateMixed(settings, random, verticalV4)
+}
+
+function generateMixed(settings: AppSettings, random: () => number, makeVertical: typeof vertical): Worksheet {
+  // Mixed sheets and the settings UI share this 2–999 cap; v1–v3 links can be larger.
   if (!Number.isInteger(settings.limit) || settings.limit < 2 || settings.limit > 999) {
     throw new Error('新试卷的数字范围必须是 2～999 的整数。')
   }
@@ -97,7 +106,7 @@ export function generateMixedWorksheet(settings: AppSettings, random: () => numb
   for (const type of plan) {
     let selected: Problem | null = null
     for (let attempt = 0; attempt < 160; attempt++) {
-      const candidate = makeProblem(type, canonicalSettings, random)
+      const candidate = makeProblem(type, canonicalSettings, random, makeVertical)
       if (!candidate) continue
       selected = candidate
       if (!seen.has(keyFor(candidate))) break

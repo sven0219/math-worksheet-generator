@@ -1,6 +1,6 @@
 import type { AppSettings } from './advanced-generator'
 import type { Worksheet } from './generator'
-import { escapeHtml, questionMarkup, verticalMarkup, worksheetColumnCount, worksheetSubtitle, worksheetTitle } from './problem-view'
+import { answerBlankOrder, escapeHtml, questionMarkup, verticalMarkup, worksheetColumnCount, worksheetSubtitle, worksheetTitle } from './problem-view'
 import type { PaperStyle } from './ui-constants'
 import { operationNames } from './ui-constants'
 
@@ -91,10 +91,11 @@ export function printPage(
   const columns = Array.from({ length: columnCount }, (_, column) =>
     problems.slice(column * rows, column * rows + rows))
   const dense = perPage === 60 ? ' paper-dense' : ''
+  const verticalHint = problems.some((problem) => problem.vertical?.fill) ? ' · 竖式每对括号填一位数字' : ''
   return `<section class="paper paper-${paperStyle} ${columnCount === 5 ? 'compact-paper' : ''}${dense}" aria-label="试卷第 ${page + 1} 页">${pagePattern(paperStyle)}
     <div class="paper-top">
       <div class="paper-heading"><div><span class="paper-kicker">${kicker}</span><h2>${worksheetTitle(levelHeading)}</h2></div><div class="paper-heading-right"><div class="paper-qr-stack"><a class="paper-qr" href="${sheetUrlForCopy(copyIndex)}" aria-label="扫码查看这份试卷的答案">${qrImages[copyIndex] ? `<img src="${qrImages[copyIndex]}" alt="扫码查看这份试卷的答案" width="90" height="90">` : '<span>二维码生成中</span>'}</a><span class="paper-qr-hint">扫码看答案</span></div></div></div>
-      <p class="paper-subtitle">${worksheetSubtitle({ ...settings, operations: settings.operations.map((operation) => operationNames[operation]) })}</p>
+      <p class="paper-subtitle">${worksheetSubtitle({ ...settings, operations: settings.operations.map((operation) => operationNames[operation]) })}${verticalHint}</p>
       <div class="student-fields"><span>姓名：<i></i></span><span>日期：<i></i></span><span>班级：<i></i></span><span>得分：<i></i></span><span>用时：<i></i> 分 <i></i> 秒</span></div>
     </div>
     <div class="paper-columns" style="--question-columns:${columnCount};--question-rows:${rows}">${columns.map((column, columnIndex) => `<div class="problem-column">${column.map((problem, index) =>
@@ -139,9 +140,10 @@ function answerBundlePage(
     : ''
   const bundles = group.map(({ worksheet, copyIndex }) =>
     `<div class="answer-bundle"${copies > 1 ? ` aria-label="第 ${copyIndex + 1} 份答案"` : ''}>${copies > 1 ? `<p class="answer-bundle-label">第 ${copyIndex + 1} 份</p>` : ''}${answerColumnsMarkup(worksheet, settings.count)}</div>`).join('')
+  const blankOrder = answerBlankOrder(group.map(({ worksheet }) => worksheet))
   return `<section class="paper answer-page${bundled ? ' answer-page-multi' : ''}" aria-label="参考答案">
     <div class="paper-top"><div class="paper-heading"><div><span class="paper-kicker">家长核对专用 · 与题目分开</span><h2>${title}</h2></div><span class="paper-page">${settings.count} 题</span></div>
-      <p class="paper-subtitle">${bundleNote}按题号查找答案 · 多个空按顺序填写 · 分数可填等值形式</p></div>
+      <p class="paper-subtitle">${bundleNote}按题号查找答案 · ${blankOrder} · 分数可填等值形式</p></div>
     <div class="answer-bundles" style="--answer-bundles:${group.length}">${bundles}</div>
     <div class="paper-foot"><span class="paper-foot-note">答案页与题目分开打印</span>${paperFootMeta(ctx)}</div>
   </section>`

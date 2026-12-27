@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { printTemplates } from './modules.mjs'
+import { advanced, links, printTemplates, sharedAnswersView } from './modules.mjs'
 
 test('print page markup includes QR, fifty problems and escaped answers', () => {
   const settings = {
@@ -115,4 +115,46 @@ test('each paper style renders the expected page pattern', () => {
       assert(html.includes('paper-' + paperStyle))
     }
   }
+})
+
+test('vertical fill prints parentheses and preserves answer numbering at every page size', () => {
+  for (const count of [50, 60, 100]) {
+    const settings = {
+      count, limit: 999, operations: ['+', '−', '×', '÷'], operands: 2,
+      additionRegrouping: 'any', subtractionRegrouping: 'any',
+      problemTypes: count === 60 ? ['calculation', 'vertical'] : ['vertical'], multiplicationTables: [2],
+    }
+    const worksheet = advanced.generateMixedWorksheet(settings, links.seededRandom(921))
+    const ctx = {
+      settings, paperStyle: 'plain', copies: 1, qrImages: [], sheetUrlForCopy: () => '#',
+      siteHost: 'example.test', generatedOn: '2026-12-27',
+    }
+    for (let page = 0; page < printTemplates.worksheetSheetCount(count); page++) {
+      const html = printTemplates.printPage(ctx, worksheet, page, 0)
+      assert(html.includes(`--question-columns:${count === 60 ? 3 : 5}`))
+      assert(html.includes('竖式每对括号填一位数字'))
+      const numbers = [...html.matchAll(/class="problem-number">(\d+)\./g)].map(([, number]) => Number(number))
+      const perPage = count === 100 ? 50 : count
+      assert.deepEqual(numbers, Array.from({ length: perPage }, (_, index) => page * perPage + index + 1))
+      assert.match(html, /class="vertical-digit vertical-digit-blank"><span>\(<\/span><span>\)<\/span>/)
+    }
+    const answers = printTemplates.answerPage(ctx, worksheet, 0)
+    assert(answers.includes('竖式从上到下、同一行从左到右'))
+    const rows = [...answers.matchAll(/class="answer-row"><span>(\d+)\.<\/span><strong>([^<]+)<\/strong>/g)]
+    assert.deepEqual(rows.map(([, number, answer]) => [Number(number), answer]),
+      worksheet.problems.map((problem, index) => [index + 1, String(problem.answer)]))
+  }
+})
+
+test('the QR answer view presents division blanks in the same order as the worksheet', () => {
+  const problem = {
+    type: 'vertical', text: '□4 ÷ 4 = 2□', question: '□4 ÷ 4 = 2□', answer: '1、8', solution: '84 ÷ 4 = 21',
+    vertical: { top: 84, bottom: 4, operator: '÷', fill: { top: '□4', bottom: '4', result: '2□' } },
+  }
+  const html = sharedAnswersView.renderSharedAnswersHtml({
+    worksheet: { problems: [problem], repeated: 0 }, settings: { count: 50, operands: 2 }, copy: 1,
+  }, 'https://example.test/')
+  assert(html.includes('竖式从上到下、同一行从左到右'))
+  assert.match(html, /class="vertical-fill vertical-fill-division" role="img" aria-label="商：2空格，除数：4，被除数：空格4"/)
+  assert.match(html, /填 <strong>1、8<\/strong>.*class="shared-solution">84 ÷ 4 = 21<\/small>/)
 })

@@ -7,13 +7,20 @@ const fixtures = JSON.parse(readFileSync(new URL('./fixtures/golden-worksheets.j
 
 for (const fixture of fixtures) {
   test(`golden worksheet: ${fixture.id}`, () => {
-    const worksheet = advanced.generateMixedWorksheet(fixture.settings, links.seededRandom(fixture.seed))
+    const decoded = links.decodeSheet(fixture.qr)
+    assert(decoded)
+    const { worksheet } = decoded.sheet
     assert.equal(worksheet.repeated, fixture.repeated)
     assert.deepEqual(worksheet.problems.map((problem) => problem.text), fixture.problemTexts)
     assert.deepEqual(worksheet.problems.map((problem) => problem.type), fixture.problemTypes)
-    assert.equal(links.encodeSheet(fixture.settings, fixture.seed, fixture.copy), fixture.qr)
-    const decoded = links.decodeSheet(fixture.qr)
-    assert(decoded)
-    assert.deepEqual(decoded.sheet.worksheet, worksheet)
+    for (const problem of worksheet.problems.filter((problem) => problem.type === 'vertical')) {
+      assert.equal(problem.question, problem.text)
+      assert.equal(typeof problem.answer, 'number')
+      assert.equal(problem.vertical.fill, undefined)
+    }
+    if (!fixture.settings.problemTypes.includes('vertical')) {
+      assert.equal(links.encodeSheet(fixture.settings, fixture.seed, fixture.copy), fixture.qr)
+      assert.deepEqual(advanced.generateMixedWorksheet(fixture.settings, links.seededRandom(fixture.seed)), worksheet)
+    }
   })
 }
