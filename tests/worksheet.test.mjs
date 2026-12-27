@@ -277,3 +277,19 @@ test('printed blanks and answer pages never expose malformed equality or HTML', 
   assert.equal(view.worksheetColumnCount(worksheet.problems.filter((problem) => problem.vertical), 4, 200), 5)
   assert.equal(view.worksheetSubtitle(settings({ problemTypes: advanced.problemTypeOptions.map(([type]) => type) })), '综合练习 · 12 种题型')
 })
+
+test('all answer blanks show parentheses in both worksheets and QR answers', () => {
+  const visibleText = (markup) => markup.replace(/<[^>]+>/g, '')
+  for (const [type, question, expected, answer] of [
+    ['missing', '□ + 9 = 12', '() + 9 = 12', 3],
+    ['missing', '3 + 9 = □', '3 + 9 = ()', 12],
+    ['comparison', '3 □ 9', '3 () 9', '＜'],
+    ['operator', '3 ○ 9 = 12', '3 () 9 = 12', '+'],
+    ['money', '123 分 = □ 元 □ 角 □ 分', '123 分 = () 元 () 角 () 分', '1 元 2 角 3 分'],
+    ['time', '7:30 过 30 分是 □（24 时制）', '7:30 过 30 分是 ()（24 时制）', '8:00'],
+  ]) {
+    const problem = { type, question, answer }
+    assert.equal(visibleText(view.questionMarkup(problem)), expected)
+    assert.equal(visibleText(view.answerMarkup(problem)), `${expected} 填 ${answer}`)
+  }
+})
