@@ -6,9 +6,40 @@
   .latest-update-dialog::backdrop{display:none!important}
   .workspace,.workspace-grid,.preview-section,.paper-scroll{display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important}
   /* Do not fill the entire physical A4: iOS may add its own unprintable margins. */
-  .paper{width:100%!important;min-width:0!important;height:265mm!important;margin:0!important;padding:4mm 0 3mm var(--paper-binding-gutter)!important;box-shadow:none!important;break-inside:avoid-page;page-break-inside:avoid;overflow:hidden!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .paper{
+    width:100%!important;min-width:0!important;height:265mm!important;margin:0!important;
+    padding:3mm 0 2mm var(--paper-binding-gutter)!important;box-shadow:none!important;
+    display:flex!important;flex-direction:column!important;
+    break-inside:avoid-page;page-break-inside:avoid;
+    overflow:hidden!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
   /* Break before the next sheet, never after the final one (which caused blank pages). */
   .paper+.paper{break-before:page;page-break-before:always}
   .paper-kicker,.paper-page,.paper-subtitle,.paper-foot,.problem-number{color:#666!important}
   .student-fields{border-color:#bbb!important}
+  .paper-top,.paper-foot{flex:none}
+  .paper-columns,.answer-bundles,.answer-bundle,.answer-columns,.problem-column,.answer-column{
+    flex:1;min-height:0!important;
+  }
+  .paper-top{padding-bottom:1mm!important}
+  .paper-heading h2{font-size:12.5pt!important;line-height:1.15!important}
+  .paper-subtitle{margin:.5mm 0 1mm!important;font-size:8pt!important;line-height:1.25!important}
+  .student-fields{padding-bottom:1.5mm!important;font-size:8pt!important}
+  .paper-columns{padding-top:1mm!important}
+  .paper-foot{min-height:5mm!important;padding-top:.5mm!important;font-size:7.5pt!important}
+  .problem{min-height:0}
+  .vertical-equation,.vertical-division{height:auto!important;max-height:100%}
+  .vertical-problem .problem-expression{min-height:0!important;padding:.4mm 0!important}
+  .paper-dense .problem{font-size:8.75pt!important;letter-spacing:-.06em}
+  .paper-dense .paper-columns[style*="3"] .problem{font-size:8.5pt!important}
+  .paper-dense:not(.compact-paper) .vertical-fill{--digit-height:3mm;font-size:7.5pt}
+  .compact-paper.paper-dense .vertical-fill{--digit-height:4.5mm}
+  .answer-page .paper-top{height:auto!important;min-height:0!important;padding-bottom:1mm!important}
+  .answer-page-multi .paper-top{max-height:none!important}
+  .answer-bundles{gap:2mm!important}
+  .answer-bundle{min-height:0!important}
+  .answer-row{padding:0 1.5mm!important;font-size:10pt!important;line-height:1.2!important}
+  .answer-row strong{font-size:10pt!important}
+  .answer-page-multi .answer-row{font-size:8.5pt!important;padding:0 1mm!important}
+  .answer-page-multi .answer-row strong{font-size:9pt!important}
 }
