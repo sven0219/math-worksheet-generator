@@ -2,6 +2,12 @@ import { escapeHtml } from './problem-view'
 
 const updates = [
   {
+    date: '2026-12-28',
+    changes: [
+      '打印统计接口接入隐形 Turnstile：正常打印无需操作，校验失败也不会阻断打印。',
+    ],
+  },
+  {
     date: '2026-12-27',
     changes: [
       '竖式计算改为竖式填空，支持加减乘除，优先留两个空且答案唯一。',

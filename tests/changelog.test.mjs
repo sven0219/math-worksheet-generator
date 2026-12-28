@@ -7,7 +7,8 @@ test('the changelog introduces the site before its dated history and links back 
   assert.match(html, /href="https:\/\/example\.test\/fork\/"/)
   const entries = [...html.matchAll(/<h2><time datetime="(\d{4}-\d{2}-\d{2})">\1<\/time><\/h2>\s*<ul><li>/g)]
   const dates = entries.map(([, date]) => date)
-  assert(dates.includes('2026-12-27') && dates.includes('2026-11-03'))
+  assert(dates.includes('2026-12-28') && dates.includes('2026-11-03'))
+  assert.match(html, /隐形 Turnstile/)
   assert.deepEqual(dates, [...new Set(dates)].sort().reverse())
   const intro = html.indexOf('为什么做这个网站？')
   assert(intro >= 0 && intro < entries[0].index)
