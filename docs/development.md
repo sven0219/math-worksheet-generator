@@ -28,26 +28,20 @@
 
 ### Turnstile（防刷 `POST`，隐形、绑在「打印」上）
 
-Worker 已支持：配置了 `TURNSTILE_SECRET` 时，`POST` 必须带隐形 Turnstile 的 `turnstileToken`；`GET` 仍公开。未配置 Secret 时行为与旧版相同（Fork 可不启用）。
+`GET /api/print-stats` 仍公开读取；`POST` 在写入 D1 前必须通过隐形 Turnstile。Worker 会强制校验 `success === true`、`action = print_stats` 和允许的前端 hostname；Token 由 Siteverify 单次消费，Secret 缺失、Siteverify 异常或校验失败均返回 `403`。
 
-**一键配置（需有效 Cloudflare API Token）**
+**一次性配置（站点维护者）**
 
-Token 放在本机 `~/work/.env/cloudflare`（纯文本一行，勿提交仓库）。权限至少：**Account → Turnstile → Edit**，以及 Worker 部署所需权限。
-
-```bash
-node scripts/setup-turnstile.mjs
-cd workers/print-stats && CLOUDFLARE_API_TOKEN="$(tr -d '\n' < ~/work/.env/cloudflare)" npm run deploy
-```
-
-脚本会：创建 **Invisible** 小部件（域名 `math.svenshen.me`、`localhost`、`127.0.0.1`）、`wrangler secret put TURNSTILE_SECRET` 与 `TURNSTILE_HOSTNAMES`、写入根目录 `.env.local` 的 `VITE_TURNSTILE_SITE_KEY`。
-
-然后在 GitHub **Settings → Secrets and variables → Actions** 添加 `VITE_TURNSTILE_SITE_KEY`（与 Site Key 相同），推送后 Pages 构建才会在打印时请求 Turnstile。Secret Key 仅存 Worker，不进 Git。
-
-**手动**： [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) 建隐形小部件 → `wrangler secret put TURNSTILE_SECRET` → 前端环境变量 `VITE_TURNSTILE_SITE_KEY`。
+1. 在 Cloudflare Turnstile 创建 **Invisible** 小组件。生产域名加入自己的站点域名；本地开发需要时再加入 `localhost`、`127.0.0.1`。
+2. 将 Secret Key 写入 Worker 的 `TURNSTILE_SECRET`（Cloudflare Dashboard 的 Worker **Variables and Secrets**），不要写进仓库或前端环境变量。
+3. 将 `workers/print-stats/wrangler.jsonc` 的 `TURNSTILE_HOSTNAMES` 改为自己的生产域名。生产列表不能包含 `localhost` 或 `127.0.0.1`。
+4. 在 GitHub **Settings → Secrets and variables → Actions** 添加公开的 Site Key `VITE_TURNSTILE_SITE_KEY`。前端会在点击打印时发送标准字段 `cf-turnstile-response`。
+5. 重新部署 Worker 与 Pages。只部署前端或只部署 Worker 都不能完成接入。
 
 ### 注意
 
-- 未启用 Turnstile 时 `POST` 仍可被直接调用；启用后无 token 的 `curl` 会返回 `403`。
+- 无 token、伪造 token、已消费 token 或 hostname/action 不匹配时，`POST` 返回 `403`。
+- Fork 未配置这项能力时，原有出题与打印不受影响，但不会更新全站计数。
 
 每次提交前，在仓库根目录依次执行：
 

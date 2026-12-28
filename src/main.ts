@@ -17,7 +17,7 @@ import { makeWorksheets, hasDuplicateCopies, type SheetCopy } from './worksheet-
 import { loadQrImages, resolveSiteBase, sheetUrl } from './qr-images'
 import { answerPageCount, answerPagesForWorksheets, printPage, worksheetSheetCount, type PrintContext } from './print-templates'
 import { fetchSitePrintStats, reportSitePrint, type SitePrintStats } from './print-stats'
-import { requestPrintTurnstileToken } from './turnstile-print'
+import { requestPrintTurnstileToken, resetPrintTurnstile } from './turnstile-print'
 import { renderSettingsControls } from './settings-templates'
 import { renderSharedAnswersHtml } from './shared-answers-view'
 import {
@@ -519,18 +519,19 @@ app.addEventListener('click', (event) => {
   if (!button) return
   if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) {
     void (async () => {
-      let turnstileToken: string | null = null
       try {
-        turnstileToken = await requestPrintTurnstileToken()
-      } catch {
-        // 校验失败不阻塞打印；Worker 开启 Turnstile 时本次可能不计入份数。
-      }
-      void reportSitePrint(copies, turnstileToken).then((stats) => {
+        const turnstileToken = await requestPrintTurnstileToken()
+        if (!turnstileToken) return
+        const stats = await reportSitePrint(copies, turnstileToken)
         sitePrintStats = stats
         render()
-      })
-      window.print()
+      } catch {
+        // 隐形校验失败时仍完成打印，只是不更新全站计数。
+      } finally {
+        resetPrintTurnstile()
+      }
     })()
+    window.print()
   }
   if (button.dataset.action === 'generate') {
     try {

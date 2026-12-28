@@ -1,7 +1,7 @@
 export interface Env {
   DB: D1Database
   TURNSTILE_SECRET?: string
-  /** 逗号分隔，如 math.svenshen.me；未设置时默认 math.svenshen.me */
+  /** 逗号分隔的部署前端域名。 */
   TURNSTILE_HOSTNAMES?: string
 }
 
@@ -29,7 +29,7 @@ function parseCopies(body: unknown): number | null {
 
 function parseTurnstileToken(body: unknown): string | null {
   if (!body || typeof body !== 'object') return null
-  const token = (body as { turnstileToken?: unknown }).turnstileToken
+  const token = (body as { 'cf-turnstile-response'?: unknown })['cf-turnstile-response']
   if (typeof token !== 'string') return null
   const trimmed = token.trim()
   if (!trimmed || trimmed.length > 2048) return null
@@ -41,13 +41,14 @@ function allowedHostnames(env: Env): Set<string> {
   const list = raw
     ? raw.split(',').map((hostname) => hostname.trim()).filter(Boolean)
     : DEFAULT_HOSTNAMES
-  return new Set(list)
+  return new Set(list.map((hostname) => hostname.toLowerCase()))
 }
 
 async function verifyTurnstile(env: Env, token: string, remoteIp: string | null): Promise<boolean> {
   const secret = env.TURNSTILE_SECRET?.trim()
-  if (!secret) return true
+  if (!secret) return false
   const hosts = allowedHostnames(env)
+  if (hosts.size === 0) return false
   const params = new URLSearchParams({ secret, response: token })
   if (remoteIp) params.set('remoteip', remoteIp)
   let result: {
@@ -63,15 +64,17 @@ async function verifyTurnstile(env: Env, token: string, remoteIp: string | null)
       signal: AbortSignal.timeout(10_000),
     })
     if (!response.ok) return false
-    result = (await response.json()) as typeof result
+    const payload: unknown = await response.json()
+    if (!payload || typeof payload !== 'object') return false
+    result = payload as typeof result
   } catch {
     return false
   }
   return Boolean(
-    result.success &&
+    result.success === true &&
       result.action === TURNSTILE_ACTION &&
       typeof result.hostname === 'string' &&
-      hosts.has(result.hostname),
+      hosts.has(result.hostname.toLowerCase()),
   )
 }
 
@@ -98,16 +101,15 @@ export default {
       } catch {
         return json({ error: 'invalid_json' }, 400)
       }
+
+      const token = parseTurnstileToken(body)
+      if (!token) return json({ error: 'turnstile_required' }, 403)
+      const remoteIp = request.headers.get('CF-Connecting-IP')
+      const ok = await verifyTurnstile(env, token, remoteIp)
+      if (!ok) return json({ error: 'turnstile_failed' }, 403)
+
       const copies = parseCopies(body)
       if (copies == null) return json({ error: 'invalid_copies' }, 400)
-
-      if (env.TURNSTILE_SECRET?.trim()) {
-        const token = parseTurnstileToken(body)
-        if (!token) return json({ error: 'turnstile_required' }, 403)
-        const remoteIp = request.headers.get('CF-Connecting-IP')
-        const ok = await verifyTurnstile(env, token, remoteIp)
-        if (!ok) return json({ error: 'turnstile_failed' }, 403)
-      }
 
       await env.DB.prepare('UPDATE print_stats SET total = total + ? WHERE id = 1').bind(copies).run()
       return json({ total: await readTotal(env.DB) })

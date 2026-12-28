@@ -10,6 +10,9 @@
       "zone_name": "svenshen.me"
     }
   ],
+  "vars": {
+    "TURNSTILE_HOSTNAMES": "math.svenshen.me"
+  },
   "d1_databases": [
     {
       "binding": "DB",
