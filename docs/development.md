@@ -26,9 +26,28 @@
 
 部署成功后，首页标题区下方应出现 **「上线至今已打印 N 份试卷」** 横幅；未部署 Worker 时不显示（不影响出题与打印）。
 
+### Turnstile（防刷 `POST`，隐形、绑在「打印」上）
+
+Worker 已支持：配置了 `TURNSTILE_SECRET` 时，`POST` 必须带隐形 Turnstile 的 `turnstileToken`；`GET` 仍公开。未配置 Secret 时行为与旧版相同（Fork 可不启用）。
+
+**一键配置（需有效 Cloudflare API Token）**
+
+Token 放在本机 `~/work/.env/cloudflare`（纯文本一行，勿提交仓库）。权限至少：**Account → Turnstile → Edit**，以及 Worker 部署所需权限。
+
+```bash
+node scripts/setup-turnstile.mjs
+cd workers/print-stats && CLOUDFLARE_API_TOKEN="$(tr -d '\n' < ~/work/.env/cloudflare)" npm run deploy
+```
+
+脚本会：创建 **Invisible** 小部件（域名 `math.svenshen.me`、`localhost`、`127.0.0.1`）、`wrangler secret put TURNSTILE_SECRET` 与 `TURNSTILE_HOSTNAMES`、写入根目录 `.env.local` 的 `VITE_TURNSTILE_SITE_KEY`。
+
+然后在 GitHub **Settings → Secrets and variables → Actions** 添加 `VITE_TURNSTILE_SITE_KEY`（与 Site Key 相同），推送后 Pages 构建才会在打印时请求 Turnstile。Secret Key 仅存 Worker，不进 Git。
+
+**手动**： [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) 建隐形小部件 → `wrangler secret put TURNSTILE_SECRET` → 前端环境变量 `VITE_TURNSTILE_SITE_KEY`。
+
 ### 注意
 
-- `POST` 为公开接口，理论上可被刷数；访问量不大时可接受。若有滥用再为 Worker 加 Turnstile 或 Rate Limit。
+- 未启用 Turnstile 时 `POST` 仍可被直接调用；启用后无 token 的 `curl` 会返回 `403`。
 
 每次提交前，在仓库根目录依次执行：
 

@@ -1,8 +1,13 @@
 export interface Env {
   DB: D1Database
+  TURNSTILE_SECRET?: string
+  /** 逗号分隔，如 math.svenshen.me；未设置时默认 math.svenshen.me */
+  TURNSTILE_HOSTNAMES?: string
 }
 
 const MAX_COPIES = 10
+const DEFAULT_HOSTNAMES = ['math.svenshen.me']
+const TURNSTILE_ACTION = 'print_stats'
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -20,6 +25,54 @@ function parseCopies(body: unknown): number | null {
   const n = typeof copies === 'number' ? copies : Number.parseInt(String(copies ?? ''), 10)
   if (!Number.isFinite(n) || n < 1 || n > MAX_COPIES) return null
   return Math.floor(n)
+}
+
+function parseTurnstileToken(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null
+  const token = (body as { turnstileToken?: unknown }).turnstileToken
+  if (typeof token !== 'string') return null
+  const trimmed = token.trim()
+  if (!trimmed || trimmed.length > 2048) return null
+  return trimmed
+}
+
+function allowedHostnames(env: Env): Set<string> {
+  const raw = env.TURNSTILE_HOSTNAMES?.trim()
+  const list = raw
+    ? raw.split(',').map((hostname) => hostname.trim()).filter(Boolean)
+    : DEFAULT_HOSTNAMES
+  return new Set(list)
+}
+
+async function verifyTurnstile(env: Env, token: string, remoteIp: string | null): Promise<boolean> {
+  const secret = env.TURNSTILE_SECRET?.trim()
+  if (!secret) return true
+  const hosts = allowedHostnames(env)
+  const params = new URLSearchParams({ secret, response: token })
+  if (remoteIp) params.set('remoteip', remoteIp)
+  let result: {
+    success?: boolean
+    action?: string
+    hostname?: string
+  }
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params,
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (!response.ok) return false
+    result = (await response.json()) as typeof result
+  } catch {
+    return false
+  }
+  return Boolean(
+    result.success &&
+      result.action === TURNSTILE_ACTION &&
+      typeof result.hostname === 'string' &&
+      hosts.has(result.hostname),
+  )
 }
 
 async function readTotal(db: D1Database): Promise<number> {
@@ -47,6 +100,14 @@ export default {
       }
       const copies = parseCopies(body)
       if (copies == null) return json({ error: 'invalid_copies' }, 400)
+
+      if (env.TURNSTILE_SECRET?.trim()) {
+        const token = parseTurnstileToken(body)
+        if (!token) return json({ error: 'turnstile_required' }, 403)
+        const remoteIp = request.headers.get('CF-Connecting-IP')
+        const ok = await verifyTurnstile(env, token, remoteIp)
+        if (!ok) return json({ error: 'turnstile_failed' }, 403)
+      }
 
       await env.DB.prepare('UPDATE print_stats SET total = total + ? WHERE id = 1').bind(copies).run()
       return json({ total: await readTotal(env.DB) })

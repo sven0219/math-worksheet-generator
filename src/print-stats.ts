@@ -26,11 +26,13 @@ export function fetchSitePrintStats(): Promise<SitePrintStats> {
 }
 
 /** 打印成功后上报当次份数，返回最新全站累计（Worker 未部署时 state 为 unavailable）。 */
-export function reportSitePrint(copies: number): Promise<SitePrintStats> {
+export function reportSitePrint(copies: number, turnstileToken?: string | null): Promise<SitePrintStats> {
   const n = Math.max(1, Math.min(10, Math.floor(copies)))
+  const body: { copies: number; turnstileToken?: string } = { copies: n }
+  if (turnstileToken) body.turnstileToken = turnstileToken
   return requestTotal({
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ copies: n }),
+    body: JSON.stringify(body),
   })
 }

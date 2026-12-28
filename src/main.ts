@@ -17,6 +17,7 @@ import { makeWorksheets, hasDuplicateCopies, type SheetCopy } from './worksheet-
 import { loadQrImages, resolveSiteBase, sheetUrl } from './qr-images'
 import { answerPageCount, answerPagesForWorksheets, printPage, worksheetSheetCount, type PrintContext } from './print-templates'
 import { fetchSitePrintStats, reportSitePrint, type SitePrintStats } from './print-stats'
+import { requestPrintTurnstileToken } from './turnstile-print'
 import { renderSettingsControls } from './settings-templates'
 import { renderSharedAnswersHtml } from './shared-answers-view'
 import {
@@ -517,11 +518,19 @@ app.addEventListener('click', (event) => {
   const button = (event.target as Element).closest<HTMLButtonElement>('[data-action]')
   if (!button) return
   if (button.dataset.action === 'print' && !hasDuplicateCopies(worksheets) && qrImages.length === worksheets.length) {
-    void reportSitePrint(copies).then((stats) => {
-      sitePrintStats = stats
-      render()
-    })
-    window.print()
+    void (async () => {
+      let turnstileToken: string | null = null
+      try {
+        turnstileToken = await requestPrintTurnstileToken()
+      } catch {
+        // 校验失败不阻塞打印；Worker 开启 Turnstile 时本次可能不计入份数。
+      }
+      void reportSitePrint(copies, turnstileToken).then((stats) => {
+        sitePrintStats = stats
+        render()
+      })
+      window.print()
+    })()
   }
   if (button.dataset.action === 'generate') {
     try {
