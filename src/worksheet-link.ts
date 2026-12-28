@@ -18,7 +18,9 @@ export function seededRandom(seed: number): () => number {
 }
 
 export function encodeSheet(settings: AppSettings, seed: number, copy: number): string {
-  const version = settings.problemTypes.includes('vertical') ? 5 : 4
+  const version = settings.problemTypes.includes('vertical-calculation')
+    ? 6
+    : settings.problemTypes.includes('vertical') ? 5 : 4
   const mask = operations.reduce((value, operation, index) =>
     value | (settings.operations.includes(operation) ? 1 << index : 0), 0)
   const typeMask = problemTypeOptions.reduce((value, [type], index) =>
@@ -33,7 +35,7 @@ export function decodeSheet(value: string | null): {
   if (!value || value.length > 120) return null
   const legacy = /^([12])\.(50|100)\.(\d{1,4})\.([234])\.([1-9]|1[0-5])\.([0-9a-z]+)\.([1-9]|10)$/.exec(value)
   const v3 = /^3\.(50|100)\.(\d{1,4})\.([234])\.([1-9]|1[0-5])\.([0-2])\.([0-2])\.([0-9a-z]+)\.([1-9]|10)$/.exec(value)
-  const mixed = /^([45])\.(50|60|100)\.(\d{1,3})\.([234])\.([1-9]|1[0-5])\.([0-2])\.([0-2])\.([0-9a-z]+)\.([0-9a-z]+)\.([0-9a-z]+)\.([1-9]|10)$/.exec(value)
+  const mixed = /^([456])\.(50|60|100)\.(\d{1,3})\.([234])\.([1-9]|1[0-5])\.([0-2])\.([0-2])\.([0-9a-z]+)\.([0-9a-z]+)\.([0-9a-z]+)\.([1-9]|10)$/.exec(value)
   if (!legacy && !v3 && !mixed) return null
   const fields = mixed ? mixed.slice(1)
     : v3 ? ['3', ...v3.slice(1, 7), '1', '73', ...v3.slice(7)]
@@ -58,7 +60,9 @@ export function decodeSheet(value: string | null): {
   if (mixed && settings.problemTypes.includes('multiplication') && !settings.multiplicationTables.length) {
     return null
   }
+  if (version !== '6' && settings.problemTypes.includes('vertical-calculation')) return null
   if (version === '5' && !settings.problemTypes.includes('vertical')) return null
+  if (version === '6' && !settings.problemTypes.includes('vertical-calculation')) return null
   try {
     const generator = version === '1' ? generateWorksheetV1 : version === '2' ? generateWorksheetV2
       : version === '3' ? generateWorksheet : version === '4' ? generateMixedWorksheetV4 : generateMixedWorksheet

@@ -158,3 +158,29 @@ test('the QR answer view presents division blanks in the same order as the works
   assert.match(html, /class="vertical-fill vertical-fill-division" role="img" aria-label="商：2空格，除数：4，被除数：空格4"/)
   assert.match(html, /填 <strong>1、8<\/strong>.*class="shared-solution">84 ÷ 4 = 21<\/small>/)
 })
+
+test('vertical calculation uses full working space and shows its answer in the QR view', () => {
+  const settings = {
+    count: 50, limit: 999, operations: ['−'], operands: 2,
+    additionRegrouping: 'any', subtractionRegrouping: 'any',
+    problemTypes: ['vertical-calculation'], multiplicationTables: [2],
+  }
+  const worksheet = advanced.generateMixedWorksheet(settings, links.seededRandom(712))
+  const ctx = {
+    settings, paperStyle: 'plain', copies: 1, qrImages: [], sheetUrlForCopy: () => '#',
+    siteHost: 'example.test', generatedOn: '2026-12-28',
+  }
+  const worksheetHtml = printTemplates.printPage(ctx, worksheet, 0, 0)
+  assert(worksheetHtml.includes('--question-columns:5'))
+  assert(worksheetHtml.includes('vertical-equation'))
+  assert(!worksheetHtml.includes('vertical-digit-blank'))
+  assert(!worksheetHtml.includes('竖式每对括号填一位数字'))
+
+  const first = worksheet.problems[0]
+  const sharedHtml = sharedAnswersView.renderSharedAnswersHtml({
+    worksheet: { problems: [first], repeated: 0 }, settings, copy: 1,
+  }, 'https://example.test/')
+  assert.match(sharedHtml, /class="vertical-equation" aria-label=/u)
+  assert.match(sharedHtml, new RegExp(`= <strong>${first.answer}</strong>`))
+  assert.match(sharedHtml, /class="shared-solution">/u)
+})

@@ -83,15 +83,22 @@ function validate(problem, configuration) {
     const factors = problem.solution.match(/^(\d+) × (\d+) =/)
     const division = problem.solution.match(/^\d+ ÷ (\d+) =/)
     assert(configuration.multiplicationTables.includes(Number((factors ?? division)[1])))
-  } else if (type === 'vertical') {
+  } else if (type === 'vertical' || type === 'vertical-calculation') {
     const { top, bottom, operator, fill } = problem.vertical
     const result = apply(operator, top, bottom)
     inRange(top, limit); inRange(bottom, limit); inRange(result, limit)
+    const markup = view.verticalMarkup(problem)
+    if (!fill) {
+      assert.equal(problem.answer, result)
+      assert.equal(problem.question, `竖式 ${top} ${operator} ${bottom}`)
+      assert(markup.includes(operator === '÷' ? 'vertical-division' : 'vertical-equation'))
+      assert(!markup.includes('vertical-digit-blank'))
+      return
+    }
     const division = operator === '÷'
     const masks = division ? [fill.result, fill.bottom, fill.top] : [fill.top, fill.bottom, fill.result]
     const blankCount = masks.join('').split('□').length - 1
     assert(blankCount === 1 || blankCount === 2)
-    const markup = view.verticalMarkup(problem)
     assert.equal((markup.match(/class="vertical-digit vertical-digit-blank"/g) ?? []).length, blankCount)
     assert.equal(markup.includes('vertical-fill-division'), division)
     const solutions = []
@@ -147,7 +154,7 @@ function validate(problem, configuration) {
   } else assert.fail(`unvalidated type: ${type}`)
 }
 
-test('all 12 types: range, arithmetic, unique blanks/operators and specialty conversions', () => {
+test('all 13 types: range, arithmetic, unique blanks/operators and specialty conversions', () => {
   for (const [type] of advanced.problemTypeOptions) {
     for (const limit of [5, 20, 200]) {
       for (let seed = 0; seed < 5; seed++) {
@@ -160,16 +167,16 @@ test('all 12 types: range, arithmetic, unique blanks/operators and specialty con
   }
 })
 
-test('balanced mixing, shuffled order, repeat accounting and v5 QR round trip', () => {
+test('balanced mixing, shuffled order, repeat accounting and v6 QR round trip', () => {
   const types = advanced.problemTypeOptions.map(([type]) => type)
   for (const count of [50, 100]) {
     const configuration = settings({ count, problemTypes: [...types].reverse() })
     const worksheet = advanced.generateMixedWorksheet(configuration, seeded(12345))
     const counts = types.map((type) => worksheet.problems.filter((problem) => problem.type === type).length)
     assert(Math.max(...counts) - Math.min(...counts) <= 1)
-    assert(worksheet.problems.slice(0, 12).some((problem, index) => problem.type !== types[index]))
+    assert(worksheet.problems.slice(0, types.length).some((problem, index) => problem.type !== types[index]))
     const encoded = links.encodeSheet(configuration, 12345, 2)
-    assert.match(encoded, /^5\./)
+    assert.match(encoded, /^6\./)
     const decoded = links.decodeSheet(encoded)
     assert.equal(decoded.copy, 2)
     assert.deepEqual(decoded.sheet.worksheet, worksheet)
@@ -179,6 +186,21 @@ test('balanced mixing, shuffled order, repeat accounting and v5 QR round trip', 
   const worksheet = advanced.generateMixedWorksheet(configuration, seeded(2))
   assert.equal(worksheet.repeated, 49)
   assert.equal(new Set(worksheet.problems.map((problem) => problem.question)).size, 1)
+})
+
+test('vertical calculation uses full working-space problems and v6 while v5 remains fill-only', () => {
+  const full = settings({ count: 50, limit: 999, operations: ['+'], problemTypes: ['vertical-calculation'] })
+  const fullSheet = advanced.generateMixedWorksheet(full, seeded(41))
+  for (const problem of fullSheet.problems) {
+    assert.equal(problem.type, 'vertical-calculation')
+    assert.equal(problem.vertical.fill, undefined)
+    assert.equal(problem.answer, apply(problem.vertical.operator, problem.vertical.top, problem.vertical.bottom))
+  }
+  assert.match(links.encodeSheet(full, 41, 1), /^6\./)
+  assert.deepEqual(links.decodeSheet(links.encodeSheet(full, 41, 1)).sheet.worksheet, fullSheet)
+
+  const fill = settings({ ...full, problemTypes: ['vertical'] })
+  assert.match(links.encodeSheet(fill, 41, 1), /^5\./)
 })
 
 test('vertical fill uses two digits when possible and falls back without ambiguous puzzles', () => {
@@ -241,7 +263,7 @@ test('strict carry/borrow settings still apply to every calculation and vertical
   }
   for (const additionRegrouping of ['with-carry', 'without-carry']) {
     for (const subtractionRegrouping of ['with-borrow', 'without-borrow']) {
-      const configuration = settings({ additionRegrouping, subtractionRegrouping, problemTypes: ['calculation', 'vertical'] })
+      const configuration = settings({ additionRegrouping, subtractionRegrouping, problemTypes: ['calculation', 'vertical', 'vertical-calculation'] })
       const worksheet = advanced.generateMixedWorksheet(configuration, seeded(2))
       for (const problem of worksheet.problems) {
         if (problem.expression) walk(problem.expression, configuration)
@@ -301,6 +323,8 @@ test('invalid settings and damaged or impossible QR links fail safely', () => {
     '4.50.1000.2.3.0.0.1.73.1.1', '5.50.1000.2.3.0.0.w.73.1.1', '4.50.20.2.3.0.0.zzz.73.1.1',
     '4.50.20.2.3.0.0.1.zzz.1.1', '4.50.5.2.1.2.0.1.73.1.1',
     '4.50.20.2.3.0.0.1.73.zzzzzzzzzzzz.1', '4.50.20.2.3.0.0.g.0.1.1',
+    '4.50.20.2.3.0.0.35s.73.1.1', '5.50.20.2.3.0.0.36o.73.1.1',
+    '6.50.20.2.3.0.0.1.73.1.1',
   ]) assert.equal(links.decodeSheet(link), null, String(link))
 })
 
@@ -312,7 +336,7 @@ test('all answer blanks appear as parentheses on worksheets and QR answers', () 
     assert(!question.includes('= ='))
     if (problem.type === 'comparison') assert(!question.includes('='))
     const blankCount = (question.match(/[□○]/g) ?? []).length
-    if (problem.type !== 'calculation') assert(blankCount > 0)
+    if (problem.type !== 'calculation' && problem.type !== 'vertical-calculation') assert(blankCount > 0)
     const printed = problem.vertical ? view.verticalMarkup(problem) : view.questionMarkup(problem)
     const shared = view.answerMarkup(problem)
     for (const markup of [printed, shared]) {
@@ -325,7 +349,7 @@ test('all answer blanks appear as parentheses on worksheets and QR answers', () 
   assert.equal(view.escapeHtml('<script>&'), '&lt;script&gt;&amp;')
   assert.equal(view.worksheetColumnCount(worksheet.problems, 4, 200), 3)
   assert.equal(view.worksheetColumnCount(worksheet.problems.filter((problem) => problem.vertical), 4, 200), 5)
-  assert.equal(view.worksheetSubtitle(settings({ problemTypes: advanced.problemTypeOptions.map(([type]) => type) })), '综合练习 · 12 种题型')
+  assert.equal(view.worksheetSubtitle(settings({ problemTypes: advanced.problemTypeOptions.map(([type]) => type) })), '综合练习 · 13 种题型')
 })
 
 test('all answer blanks show parentheses in both worksheets and QR answers', () => {

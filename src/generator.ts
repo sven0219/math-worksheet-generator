@@ -5,6 +5,7 @@ export type SubtractionRegrouping = 'any' | 'without-borrow' | 'with-borrow'
 export type ProblemType =
   | 'calculation' | 'missing' | 'comparison' | 'operator' | 'multiplication'
   | 'vertical' | 'remainder' | 'time' | 'money' | 'unit' | 'fraction' | 'decimal'
+  | 'vertical-calculation'
 
 export interface Settings {
   count: 50 | 60 | 100

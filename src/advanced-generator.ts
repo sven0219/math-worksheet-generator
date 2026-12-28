@@ -11,6 +11,7 @@ import {
   operatorProblem,
   remainderProblem,
   vertical,
+  verticalCalculation,
   verticalV4,
 } from './problems/specialty-generators'
 import {
@@ -31,6 +32,7 @@ export const problemTypeOptions: Array<[ProblemType, string]> = [
   ['operator', '填运算符'], ['multiplication', '九九口诀'], ['vertical', '竖式填空'],
   ['time', '时间'], ['money', '人民币'], ['unit', '单位换算'],
   ['fraction', '同分母分数'], ['decimal', '一位小数'], ['remainder', '有余数除法'],
+  ['vertical-calculation', '竖式计算'],
 ]
 export const allMultiplicationTables = [2, 3, 4, 5, 6, 7, 8, 9]
 
@@ -41,6 +43,7 @@ function makeProblem(type: ProblemType, settings: AppSettings, random: () => num
   if (type === 'operator') return operatorProblem(settings, random)
   if (type === 'multiplication') return multiplication(settings, random)
   if (type === 'vertical') return makeVertical(settings, random)
+  if (type === 'vertical-calculation') return verticalCalculation(settings, random)
   if (type === 'remainder') return remainderProblem(settings, random)
   if (type === 'time') return timeProblem(settings, random)
   if (type === 'money') return moneyProblem(settings, random)

@@ -46,13 +46,18 @@ function verticalDigits(digits: string): string {
 }
 
 export function answerMarkup(problem: Problem): string {
+  if (problem.vertical) {
+    const result = problem.vertical.fill
+      ? `<span class="shared-result">填 <strong>${escapeHtml(problem.answer)}</strong></span>`
+      : `<span class="shared-result">= <strong>${escapeHtml(problem.answer)}</strong></span>`
+    const question = `<span class="shared-vertical">${verticalMarkup(problem)}${result}</span>`
+    return `${question}${problem.solution ? `<small class="shared-solution">${escapeHtml(problem.solution)}</small>` : ''}`
+  }
   if (!problem.question) {
     return `${escapeHtml(problem.text)} <span class="shared-result">= <strong>${escapeHtml(problem.answer)}</strong></span>`
   }
   const result = `<span class="shared-result">填 <strong>${escapeHtml(problem.answer)}</strong></span>`
-  const question = problem.vertical?.fill
-    ? `<span class="shared-vertical">${verticalMarkup(problem)}${result}</span>`
-    : `<span>${questionMarkup(problem)}</span> ${result}`
+  const question = `<span>${questionMarkup(problem)}</span> ${result}`
   return `${question}${problem.solution ? `<small class="shared-solution">${escapeHtml(problem.solution)}</small>` : ''}`
 }
 
@@ -78,7 +83,8 @@ export function worksheetSubtitle(settings: { limit: number; operands: number; o
   if (arithmeticOnly) return `${settings.limit} 以内 · ${settings.operations.join(' · ')} · 每题 ${settings.operands} 个数字`
   const labels: Record<string, string> = {
     calculation: '口算', missing: '填空', comparison: '比较', operator: '填符号', multiplication: '口诀',
-    vertical: '竖式填空', remainder: '余数', time: '时间', money: '人民币', unit: '单位', fraction: '分数', decimal: '小数',
+    vertical: '竖式填空', 'vertical-calculation': '竖式计算',
+    remainder: '余数', time: '时间', money: '人民币', unit: '单位', fraction: '分数', decimal: '小数',
   }
   const joined = settings.problemTypes.map((type) => labels[type] ?? type).join(' · ')
   return joined.length > 44 ? `综合练习 · ${settings.problemTypes.length} 种题型` : `综合练习 · ${joined}`

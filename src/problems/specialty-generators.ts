@@ -122,12 +122,24 @@ function verticalBase(settings: AppSettings, random: () => number) {
   }
 }
 
-export function verticalV4(settings: AppSettings, random: () => number): Problem {
+function fullVerticalProblem(
+  settings: AppSettings,
+  random: () => number,
+  type: 'vertical' | 'vertical-calculation',
+): Problem {
   const { text, result, vertical } = verticalBase(settings, random)
   return {
-    type: 'vertical', text: `竖式 ${text}`, question: `竖式 ${text}`,
+    type, text: `竖式 ${text}`, question: `竖式 ${text}`,
     answer: result, solution: `${text} = ${result}`, vertical,
   }
+}
+
+export function verticalV4(settings: AppSettings, random: () => number): Problem {
+  return fullVerticalProblem(settings, random, 'vertical')
+}
+
+export function verticalCalculation(settings: AppSettings, random: () => number): Problem {
+  return fullVerticalProblem(settings, random, 'vertical-calculation')
 }
 
 interface DigitPosition {
