@@ -3,6 +3,37 @@ import type { Worksheet } from './generator'
 import { answerBlankOrder, escapeHtml, questionMarkup, verticalMarkup, worksheetColumnCount, worksheetSubtitle, worksheetTitle } from './problem-view'
 import type { PaperStyle } from './ui-constants'
 import { operationNames } from './ui-constants'
+import { seededRandom } from './worksheet-link'
+
+const worksheetKickers = [
+  '今天也要加油呀！',
+  '每天进步一点点！',
+  '相信自己，你可以！',
+  '慢慢想，稳稳算！',
+  '坚持练习，继续加油！',
+  '认真思考，越练越棒！',
+  '今天也要努力前进！',
+  '小小进步，值得骄傲！',
+  '专注每一步，你真棒！',
+  '勇敢挑战，尽力就好！',
+  '动动脑筋，答案会来！',
+  '先认真，再相信自己！',
+] as const
+
+const worksheetFootNotes = [
+  '认真检查每一道题，你真棒！',
+  '做完再检查一遍，会更棒！',
+  '每一道题，都是一次进步！',
+  '不急不慌，认真就好！',
+  '发现小错误，也是在学习！',
+  '今天的努力，会变成实力！',
+  '写好每一步，给自己点赞！',
+  '坚持到底，就是了不起！',
+  '做错没关系，弄懂最重要！',
+  '一点点练习，带来大进步！',
+  '认真检查，给自己一个好成绩！',
+  '今天练习完，也要及时休息！',
+] as const
 
 export interface PrintContext {
   settings: AppSettings
@@ -22,6 +53,14 @@ export function questionsPerPage(count: AppSettings['count']): number {
 
 export function worksheetSheetCount(count: AppSettings['count']): number {
   return count === 100 ? 2 : 1
+}
+
+export function worksheetMessages(seed: number): { kicker: string; footNote: string } {
+  const random = seededRandom(seed)
+  return {
+    kicker: worksheetKickers[Math.floor(random() * worksheetKickers.length)],
+    footNote: worksheetFootNotes[Math.floor(random() * worksheetFootNotes.length)],
+  }
 }
 
 function paperFootDate(ctx: PrintContext): string {
@@ -78,11 +117,13 @@ export function printPage(
   worksheet: Worksheet,
   page: number,
   copyIndex: number,
+  seed = copyIndex,
 ): string {
   const { settings, paperStyle, copies, qrImages, sheetUrlForCopy, levelHeading } = ctx
-  const kicker = levelHeading
-    ? `${copies > 1 ? `第 ${copyIndex + 1} 份 · ` : ''}计算闯关`
-    : `${copies > 1 ? `第 ${copyIndex + 1} 份 · ` : ''}今天也要加油呀！`
+  const messages = worksheetMessages(seed)
+  const copyLabel = copies > 1 ? `第 ${copyIndex + 1} 份 · ` : ''
+  const levelLabel = levelHeading ? '计算闯关 · ' : ''
+  const kicker = `${copyLabel}${levelLabel}${messages.kicker}`
   const perPage = questionsPerPage(settings.count)
   const start = page * perPage
   const problems = worksheet.problems.slice(start, start + perPage)
@@ -94,14 +135,14 @@ export function printPage(
   const verticalHint = problems.some((problem) => problem.vertical?.fill) ? ' · 竖式每对括号填一位数字' : ''
   return `<section class="paper paper-${paperStyle} ${columnCount === 5 ? 'compact-paper' : ''}${dense}" aria-label="试卷第 ${page + 1} 页">${pagePattern(paperStyle)}
     <div class="paper-top">
-      <div class="paper-heading"><div><span class="paper-kicker">${kicker}</span><h2>${worksheetTitle(levelHeading)}</h2></div><div class="paper-heading-right"><div class="paper-qr-stack"><a class="paper-qr" href="${sheetUrlForCopy(copyIndex)}" aria-label="扫码查看这份试卷的答案">${qrImages[copyIndex] ? `<img src="${qrImages[copyIndex]}" alt="扫码查看这份试卷的答案" width="90" height="90">` : '<span>二维码生成中</span>'}</a><span class="paper-qr-hint">扫码看答案</span></div></div></div>
+      <div class="paper-heading"><div><span class="paper-kicker">${escapeHtml(kicker)}</span><h2>${worksheetTitle(levelHeading)}</h2></div><div class="paper-heading-right"><div class="paper-qr-stack"><a class="paper-qr" href="${sheetUrlForCopy(copyIndex)}" aria-label="扫码查看这份试卷的答案">${qrImages[copyIndex] ? `<img src="${qrImages[copyIndex]}" alt="扫码查看这份试卷的答案" width="90" height="90">` : '<span>二维码生成中</span>'}</a><span class="paper-qr-hint">扫码看答案</span></div></div></div>
       <p class="paper-subtitle">${worksheetSubtitle({ ...settings, operations: settings.operations.map((operation) => operationNames[operation]) })}${verticalHint}</p>
       <div class="student-fields"><span>姓名：<i></i></span><span>日期：<i></i></span><span>班级：<i></i></span><span>得分：<i></i></span><span>用时：<i></i> 分 <i></i> 秒</span></div>
     </div>
     <div class="paper-columns" style="--question-columns:${columnCount};--question-rows:${rows}">${columns.map((column, columnIndex) => `<div class="problem-column">${column.map((problem, index) =>
       `<div class="problem ${problem.vertical ? 'vertical-problem' : ''}" data-problem-type="${problem.type ?? 'calculation'}"><span class="problem-number">${start + columnIndex * rows + index + 1}.</span><span class="problem-expression">${problem.vertical ? verticalMarkup(problem) : questionMarkup(problem)}</span>${!problem.question ? '<span class="answer-area" aria-hidden="true"></span>' : ''}</div>`
     ).join('')}</div>`).join('')}</div>
-    <div class="paper-foot"><span class="paper-foot-note">认真检查每一道题，你真棒！</span>${paperFootDate(ctx)}</div>
+    <div class="paper-foot"><span class="paper-foot-note">${escapeHtml(messages.footNote)}</span>${paperFootDate(ctx)}</div>
   </section>`
 }
 

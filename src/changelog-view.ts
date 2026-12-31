@@ -2,6 +2,12 @@ import { escapeHtml } from './problem-view'
 
 const updates = [
   {
+    date: '2026-12-31',
+    changes: [
+      '试卷标题上方和页脚的鼓励语会随每份试卷随机更换；同一份试卷的多页内容保持一致。',
+    ],
+  },
+  {
     date: '2026-12-28',
     changes: [
       '打印统计接口接入隐形 Turnstile：正常打印无需操作，校验失败也不会阻断打印。',

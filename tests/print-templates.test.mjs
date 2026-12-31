@@ -25,8 +25,12 @@ test('print page markup includes QR, fifty problems and escaped answers', () => 
     siteHost: 'example.test',
     generatedOn: '2026-11-30',
   }
-  const html = printTemplates.printPage(ctx, worksheet, 0, 0)
+  const seed = 123456
+  const messages = printTemplates.worksheetMessages(seed)
+  const html = printTemplates.printPage(ctx, worksheet, 0, 0, seed)
   assert(html.includes('扫码看答案'))
+  assert(html.includes(`paper-kicker">${messages.kicker}</span>`))
+  assert(html.includes(`paper-foot-note">${messages.footNote}</span>`))
   assert(!html.includes('paper-foot-host'))
   assert(html.includes('datetime="2026-11-30"'))
   assert(html.includes('>2026-11-30</time>'))
@@ -41,12 +45,20 @@ test('print page markup includes QR, fifty problems and escaped answers', () => 
     0,
   )
   assert(levelHtml.includes('计算闯关 · 第 3 关 · 100 以内口算'))
-  assert(levelHtml.includes('paper-kicker">计算闯关</span>'))
+  assert(levelHtml.includes('paper-kicker">计算闯关 · '))
   const answerHtml = printTemplates.answerPage(ctx, worksheet, 0)
   assert(answerHtml.includes('参考答案'))
   assert(answerHtml.includes('paper-foot-host'))
   assert(answerHtml.includes('example.test'))
   assert(!answerHtml.includes('&lt;script&gt;'))
+})
+
+test('worksheet encouragements are reproducible for each seed and vary across seeds', () => {
+  const seed = 8675309
+  assert.deepEqual(printTemplates.worksheetMessages(seed), printTemplates.worksheetMessages(seed))
+  const combinations = Array.from({ length: 64 }, (_, index) => printTemplates.worksheetMessages(index))
+    .map(({ kicker, footNote }) => `${kicker}|${footNote}`)
+  assert(new Set(combinations).size > 1)
 })
 
 test('multi-copy 50-question answers bundle two copies per answer A4', () => {
